@@ -99,7 +99,7 @@
   color: inherit;
 }
 
-.googleHeaderButton {
+.about.googleHeaderButton {
   gap: 10px;
   min-block-size: 44px;
   padding-inline: 12px;
