@@ -1,44 +1,33 @@
 import { NextResponse } from "next/server";
-import {
-  SESSION_COOKIE,
-  SESSION_MAX_AGE,
-  serializeIdentity
-} from "@/lib/github-auth";
+import { isEventRole } from "@/lib/entry-routing";
+import { getEventSessionAccess, setEventSession } from "@/lib/event-session";
 import { getCurrentIdentity } from "@/lib/session";
-import { getEvent, getEventsJoinedBy, getMembershipInEvent, isEventOwner } from "@/lib/store";
-import type { UserRole } from "@/lib/types";
+import { getEvent } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
-/** 所有イベントを開き、以降の画面・APIをそのイベントに固定する。 */
+/** 権限を確認し、以降の画面・APIを開いたイベントに固定する。 */
 export async function POST(request: Request) {
   const identity = await getCurrentIdentity();
-  const body = (await request.json().catch(() => ({}))) as { eventId?: string; role?: string };
-  if (!identity || !body.eventId) {
+  if (!identity) {
     return NextResponse.json({ error: "イベントを開くにはログインが必要です。" }, { status: 401 });
   }
 
-  const role: UserRole =
-    body.role === "participant" || body.role === "mentor" || body.role === "judge"
-      ? body.role
-      : "admin";
-  const [isOwner, joinedEvents] = await Promise.all([
-    isEventOwner({ eventId: body.eventId, githubUsername: identity.login }),
-    getEventsJoinedBy(identity.login)
-  ]);
-  const joined = joinedEvents.find((event) => event.id === body.eventId);
-  const membership = role === "participant"
-    ? await getMembershipInEvent({ eventId: body.eventId, githubUsername: identity.login })
-    : null;
-  if (
-    (role === "admin" && !isOwner) ||
-    (role === "participant" && (joined?.role !== "participant" || !membership)) ||
-    ((role === "mentor" || role === "judge") && joined?.role !== role)
-  ) {
-    return NextResponse.json({ error: "このイベントを管理する権限がありません。" }, { status: 403 });
+  const { eventId, role = "admin" } = ((await request.json().catch(() => null)) ?? {}) as {
+    eventId?: unknown;
+    role?: unknown;
+  };
+  if (typeof eventId !== "string" || !eventId.trim() || !isEventRole(role)) {
+    return NextResponse.json({ error: "イベントと役割を選択してください。" }, { status: 400 });
   }
 
-  const event = await getEvent(body.eventId);
+  const selection = { eventId, role };
+  const access = await getEventSessionAccess(identity.login, selection);
+  if (!access) {
+    return NextResponse.json({ error: "このイベントを開く権限がありません。" }, { status: 403 });
+  }
+
+  const event = await getEvent(eventId);
   if (!event) return NextResponse.json({ error: "Event not found." }, { status: 404 });
   const response = NextResponse.json({
     event,
@@ -48,20 +37,10 @@ export async function POST(request: Request) {
       githubUsername: identity.login,
       eventId: event.id,
       eventName: event.name,
-      teamId: role === "participant" ? membership?.teamId : undefined,
-      teamName: role === "participant" ? membership?.teamName : undefined
+      teamId: access.team?.teamId,
+      teamName: access.team?.teamName
     }
   });
-  response.cookies.set(
-    SESSION_COOKIE,
-    serializeIdentity({ ...identity, role, eventId: body.eventId }),
-    {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: SESSION_MAX_AGE
-    }
-  );
+  await setEventSession(response, identity, selection);
   return response;
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE, SESSION_MAX_AGE, serializeIdentity } from "@/lib/github-auth";
 import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { setEventSession } from "@/lib/event-session";
 import { getCurrentIdentity } from "@/lib/session";
 import { joinTeamWithInvite } from "@/lib/store";
 
@@ -51,22 +51,8 @@ export async function POST(request: Request) {
         role: "participant"
       }
     });
-    if (identity) {
-      response.cookies.set(
-        SESSION_COOKIE,
-        serializeIdentity({
-          ...identity,
-          role: "participant",
-          eventId: session.eventId
-        }),
-        {
-          httpOnly: true,
-          sameSite: "lax",
-          secure: process.env.NODE_ENV === "production",
-          path: "/",
-          maxAge: SESSION_MAX_AGE
-        }
-      );
+    if (identity && session.eventId) {
+      await setEventSession(response, identity, { role: "participant", eventId: session.eventId });
     }
     return response;
   } catch (error) {

@@ -7,6 +7,7 @@ import { Bell, CircleHelp, Github, LayoutDashboard, LogOut } from "lucide-react"
 import { AnnouncementBadge } from "@/components/announcement-badge";
 import { HackRadarLogo } from "@/components/hackradar-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { EVENT_PICKER_PATH } from "@/lib/entry-routing";
 import type { UserRole } from "@/lib/types";
 
 type Viewer = {
@@ -25,13 +26,6 @@ const roleLabels: Record<UserRole, string> = {
 
 // 連絡（運営から）と質問（参加者どうし）を分けて、書く場所を迷わせない。
 const navItems = [
-  { href: "/dashboard", label: "開発状況", shortLabel: "開発", icon: LayoutDashboard },
-  { href: "/announcements", label: "お知らせ", shortLabel: "お知らせ", icon: Bell },
-  { href: "/help", label: "質問", shortLabel: "質問", icon: CircleHelp }
-];
-
-// 審査員も公開質問の解決状況を閲覧できるが、投稿やチーム相談はできない。
-const judgeNavItems = [
   { href: "/dashboard", label: "開発状況", shortLabel: "開発", icon: LayoutDashboard },
   { href: "/announcements", label: "お知らせ", shortLabel: "お知らせ", icon: Bell },
   { href: "/help", label: "質問", shortLabel: "質問", icon: CircleHelp }
@@ -57,8 +51,12 @@ export function Nav({
   return (
     <nav className="sticky top-0 z-30 border-b border-line bg-paper/90 backdrop-blur">
       <div className="mx-auto flex min-w-0 max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        {/* ロゴはトップへ。ここから役割を選び直せるようにしておく。 */}
-        <Link href="/" className="flex shrink-0 items-center gap-2.5">
+        <Link
+          href={viewer ? EVENT_PICKER_PATH : "/"}
+          aria-label={viewer ? "イベント一覧・切り替え" : "HackRadar トップ"}
+          title={viewer ? "イベント一覧・切り替え" : undefined}
+          className="flex shrink-0 items-center gap-2.5"
+        >
           <HackRadarLogo className="size-9" />
           <span className="hidden text-sm font-bold tracking-tight text-ink sm:block">
             HackRadar
@@ -66,7 +64,7 @@ export function Nav({
         </Link>
 
         <div className="flex items-center gap-1">
-          {(viewer?.role === "judge" ? judgeNavItems : navItems).map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const isActive = pathname === item.href;
             return (

@@ -2,6 +2,7 @@ import "reflect-metadata";
 import { DataSource } from "typeorm";
 import { InitialPostgresSchema1730000000000 } from "@/database/migrations/1730000000000-InitialPostgresSchema";
 import { ManagedTeamRepositories1795000000000 } from "@/database/migrations/1795000000000-ManagedTeamRepositories";
+import { LastEventSelections1796200000000 } from "@/database/migrations/1796200000000-LastEventSelections";
 
 declare global {
   // Reuse connections during Next.js development hot reloads and serverless invocations.
@@ -32,7 +33,11 @@ export function getDataSource(): Promise<DataSource> {
       url: databaseUrl.toString(),
       ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: true },
       entities: [],
-      migrations: [InitialPostgresSchema1730000000000, ManagedTeamRepositories1795000000000],
+      migrations: [
+        InitialPostgresSchema1730000000000,
+        ManagedTeamRepositories1795000000000,
+        LastEventSelections1796200000000
+      ],
       migrationsTableName: "typeorm_migrations",
       migrationsRun: true,
       synchronize: false,

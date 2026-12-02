@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const mocks = vi.hoisted(() => ({ cookies: new Map<string, { value: string }>() }));
+const mocks = vi.hoisted(() => ({
+  cookies: new Map<string, { value: string }>(),
+  resume: vi.fn()
+}));
 
 vi.mock("next/headers", () => ({ cookies: async () => mocks.cookies }));
+vi.mock("@/lib/event-session", () => ({ resolveResumeSelection: mocks.resume }));
 vi.mock("@/lib/github-auth", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/github-auth")>(),
   exchangeCodeForToken: async () => ({ accessToken: "test-token", scopes: "read:user" }),
@@ -18,7 +22,7 @@ vi.mock("@/lib/github-auth", async (importOriginal) => ({
 
 import { GET as authorize } from "@/app/api/auth/github/route";
 import { GET as callback } from "@/app/api/auth/github/callback/route";
-import { RETURN_TO_COOKIE, SESSION_COOKIE, STATE_COOKIE, getSafeReturnTo } from "@/lib/github-auth";
+import { RETURN_TO_COOKIE, SESSION_COOKIE, STATE_COOKIE, getSafeReturnTo, parseIdentity } from "@/lib/github-auth";
 
 const origin = "https://www.hackradar.dev";
 
@@ -27,6 +31,7 @@ beforeEach(() => {
   vi.stubEnv("GITHUB_CLIENT_SECRET", "test-secret");
   vi.stubEnv("AUTH_SECRET", "test-auth-secret");
   mocks.cookies.clear();
+  mocks.resume.mockReset().mockResolvedValue(null);
 });
 
 afterEach(() => {
@@ -100,5 +105,30 @@ describe("OAuth return destinations", () => {
     expect(response.headers.get("location")).toBe(`${origin}${returnTo}&logged_in=1`);
     expect(response.cookies.get(RETURN_TO_COOKIE)?.value).toBe("");
     expect(response.cookies.get(STATE_COOKIE)?.value).toBe("");
+    expect(mocks.resume).not.toHaveBeenCalled();
+  });
+
+  it("restores an authorized event on ordinary re-login", async () => {
+    mocks.resume.mockResolvedValue({ eventId: "event-b", role: "participant" });
+    mocks.cookies.set(STATE_COOKIE, { value: "valid-state" });
+    const response = await callback(new Request(
+      `${origin}/api/auth/github/callback?code=test-code&state=valid-state`
+    ));
+
+    expect(response.headers.get("location")).toBe(`${origin}/dashboard?logged_in=1`);
+    expect(parseIdentity(response.cookies.get(SESSION_COOKIE)?.value)).toMatchObject({
+      login: "alice", eventId: "event-b", role: "participant"
+    });
+  });
+
+  it.each(["/?role=admin", "/?flow=events"])("respects an explicit destination %s", async (returnTo) => {
+    mocks.resume.mockResolvedValue({ eventId: "event-b", role: "participant" });
+    mocks.cookies.set(STATE_COOKIE, { value: "valid-state" });
+    mocks.cookies.set(RETURN_TO_COOKIE, { value: returnTo });
+    const response = await callback(new Request(
+      `${origin}/api/auth/github/callback?code=test-code&state=valid-state`
+    ));
+    expect(response.headers.get("location")).toBe(`${origin}${returnTo}&logged_in=1`);
+    expect(mocks.resume).not.toHaveBeenCalled();
   });
 });

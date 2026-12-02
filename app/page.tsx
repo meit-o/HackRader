@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
 import { OnboardingClient } from "@/components/onboarding-client";
 import { PublicEntry } from "@/components/public-entry";
 import { getGitHubAppInstallUrl, isOrganizationRepositoryCreationConfigured } from "@/lib/github-organization";
 import { getAuthStatus } from "@/lib/session";
+import { hasEntryIntent } from "@/lib/entry-routing";
 import {
   getEvent,
   getEventsJoinedBy,
@@ -24,11 +26,9 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [{ isConfigured, identity }, params] = await Promise.all([getAuthStatus(), searchParams]);
-  const hasOnboardingContext =
-    params.flow === "join" || Boolean(params.role || params.code || params.room || params.auth_error);
-
-  if (!identity && !hasOnboardingContext) {
-    return <PublicEntry />;
+  if (!hasEntryIntent(params)) {
+    if (identity?.eventId) redirect("/dashboard");
+    if (!identity) return <PublicEntry />;
   }
 
   const [invites, state, hackEvent, ownedEvents, joinedEvents] = await Promise.all([

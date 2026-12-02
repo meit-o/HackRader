@@ -1,10 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
-import {
-  SESSION_COOKIE,
-  SESSION_MAX_AGE,
-  serializeIdentity
-} from "@/lib/github-auth";
+import { setEventSession } from "@/lib/event-session";
+import { setSessionCookie } from "@/lib/session-cookie";
 import { getCurrentIdentity } from "@/lib/session";
 import { joinMentorByCode } from "@/lib/store";
 import { getMentorJoinErrorMessage } from "@/lib/mentor-errors";
@@ -44,37 +41,18 @@ export async function POST(request: Request) {
 
     const response = NextResponse.json({ session });
 
-    const cookieOptions = {
-      httpOnly: true,
-      sameSite: "lax" as const,
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: SESSION_MAX_AGE
-    };
-
-    if (identity) {
-      // イベントを切り替える場合も、そのイベントで確定した役割とIDに更新する。
-      response.cookies.set(
-        SESSION_COOKIE,
-        serializeIdentity({ ...identity, role: session.role, eventId: session.eventId }),
-        cookieOptions
-      );
+    if (identity && session.eventId) {
+      await setEventSession(response, identity, { role: session.role, eventId: session.eventId });
     } else if (!identity) {
-      // GitHubログインなしのメンター。名乗った名前をcookieに焼き込むことで、
-      // 以後の投稿でも本人の申告ではなくこのcookieの値が使われる。
-      response.cookies.set(
-        SESSION_COOKIE,
-        serializeIdentity({
-          githubId: 0,
-          login: session.githubUsername ?? `mentor-${randomUUID().slice(0, 8)}`,
-          displayName,
-          avatarUrl: null,
-          role: "mentor",
-          eventId: session.eventId,
-          issuedAt: Math.floor(Date.now() / 1000)
-        }),
-        cookieOptions
-      );
+      setSessionCookie(response, {
+        githubId: 0,
+        login: session.githubUsername ?? `mentor-${randomUUID().slice(0, 8)}`,
+        displayName,
+        avatarUrl: null,
+        role: "mentor",
+        eventId: session.eventId,
+        issuedAt: Math.floor(Date.now() / 1000)
+      });
     }
 
     return response;

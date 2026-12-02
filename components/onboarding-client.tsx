@@ -9,6 +9,7 @@ import { HackRadarLogo } from "@/components/hackradar-logo";
 import { RolePicker, type OnboardingRole } from "@/components/role-picker";
 import { ScoreConfigEditor } from "@/components/score-config-editor";
 import { ShareLinkButton } from "@/components/share-link-button";
+import { TeamInviteConfirmation } from "@/components/team-invite-confirmation";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { WebhookNotice, type WebhookResult } from "@/components/webhook-notice";
 import {
@@ -35,6 +36,7 @@ import type {
   UserRole
 } from "@/lib/types";
 import type { JoinedEvent } from "@/lib/store";
+import { EVENT_PICKER_PATH, isEventRole } from "@/lib/entry-routing";
 
 type Viewer = {
   login: string;
@@ -60,12 +62,6 @@ const roleLabels: Record<UserRole, string> = {
   admin: "運営",
   judge: "審査員"
 };
-
-function readOnboardingRole(value: string | null): OnboardingRole | null {
-  return value === "participant" || value === "mentor" || value === "admin" || value === "judge"
-    ? value
-    : null;
-}
 
 const authErrorMessages: Record<string, string> = {
   not_configured: "GitHubログインが未設定です。環境変数を確認してください。",
@@ -211,8 +207,10 @@ export function OnboardingClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const linkedRole = readOnboardingRole(searchParams.get("role"));
+  const linkedRole = searchParams.get("role");
   const hasTeamInvite = Boolean(searchParams.get("code") && searchParams.get("room"));
+  const isEventPicker = searchParams.get("flow") === "events";
+  const defaultRole = isEventPicker || viewer?.role === "admin" ? viewer?.role ?? null : null;
   const [invites, setInvites] = useState(initialInvites);
   const [teams, setTeams] = useState(initialTeams);
   const [members, setMembers] = useState(initialMembers);
@@ -255,7 +253,7 @@ export function OnboardingClient({
   // 最初は役割未選択。選ぶまでその役割の入口を出さない。
   // GitHubの認可から戻ったときに選び直しにならないよう、URLの ?role= からも復元する。
   const [pickedRole, setPickedRole] = useState<OnboardingRole | null>(
-    linkedRole ?? (hasTeamInvite ? "participant" : viewer?.role === "admin" ? "admin" : null)
+    isEventRole(linkedRole) ? linkedRole : hasTeamInvite ? "participant" : defaultRole
   );
   const [message, setMessage] = useState("");
   const [isBusy, setIsBusy] = useState(false);
@@ -292,8 +290,8 @@ export function OnboardingClient({
       }
 
     // 認可の往復で役割が消えないよう、URLに残しておいたものを戻す。
-      const sharedRole = readOnboardingRole(searchParams.get("role"));
-      if (sharedRole) {
+      const sharedRole = searchParams.get("role");
+      if (isEventRole(sharedRole)) {
         setPickedRole(sharedRole);
       } else if (sharedCode && sharedRoom) {
         setPickedRole("participant");
@@ -476,8 +474,7 @@ export function OnboardingClient({
       setHackEvent(payload.event);
       setEventStartsAt(toDateTimeLocal(payload.event.starts_at));
       setEventEndsAt(toDateTimeLocal(payload.event.ends_at));
-      setOpenAdminSetup(true);
-      router.refresh();
+      openOrganizerSetup();
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "イベントを作成できませんでした。");
     } finally {
@@ -485,28 +482,13 @@ export function OnboardingClient({
     }
   }
 
-  async function openOwnedEvent(eventId: string) {
-    setIsBusy(true);
-    setMessage("");
-    try {
-      const response = await fetch("/api/events/activate", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ eventId })
-      });
-      const payload = (await response.json().catch(() => ({}))) as { error?: string };
-      if (!response.ok) throw new Error(payload.error ?? "イベントを開けませんでした。");
-      // 再び主催するイベントを開く場合も、運営設定を起点にする。
-      setOpenAdminSetup(true);
-      router.refresh();
-    } catch (error) {
-      setMessage(error instanceof Error ? error.message : "イベントを開けませんでした。");
-    } finally {
-      setIsBusy(false);
-    }
+  function openOrganizerSetup() {
+    setOpenAdminSetup(true);
+    router.replace(EVENT_PICKER_PATH);
+    router.refresh();
   }
 
-  async function openJoinedEvent(eventId: string, role: UserRole) {
+  async function openEvent(eventId: string, role: UserRole) {
     setIsBusy(true);
     setMessage("");
     try {
@@ -523,8 +505,12 @@ export function OnboardingClient({
         throw new Error(payload.error ?? "イベントを開けませんでした。");
       }
       saveSession(payload.session);
-      router.push("/dashboard");
-      router.refresh();
+      if (role === "admin") {
+        openOrganizerSetup();
+      } else {
+        router.push("/dashboard");
+        router.refresh();
+      }
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "イベントを開けませんでした。");
     } finally {
@@ -915,7 +901,18 @@ export function OnboardingClient({
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     window.localStorage.removeItem("hackverse-session");
+    router.replace("/");
     router.refresh();
+  }
+
+  function cancelTeamInvite() {
+    setShowInviteConfirm(false);
+    setPickedRole(null);
+    setJoinCode("");
+    setRoomCode("");
+    setInviteTeamName("");
+    setParticipantJoinMode("code");
+    router.replace(viewer ? EVENT_PICKER_PATH : "/");
   }
 
   return (
@@ -933,54 +930,16 @@ export function OnboardingClient({
         </div>
 
         <div className="rounded-2xl border border-line/70 bg-surface p-5 shadow-card">
-        {showInviteConfirm && (
-  <div className="mb-4 rounded-2xl border border-line bg-paper p-4 shadow-soft">
-    <h2 className="text-lg font-bold text-ink">
-      「{inviteTeamName || "このチーム"}」で参加しますか？
-    </h2>
-
-    <p className="mt-2 text-sm leading-6 text-muted">
-      はいを押すと、参加者としてログイン・参加手続きに進みます。
-    </p>
-
-    <div className="mt-4 grid grid-cols-3 gap-2">
-      <button
-        type="button"
-        onClick={() => {
-          setShowInviteConfirm(false);
-          setPickedRole("participant");
-        }}
-        className="rounded-xl bg-ink px-3 py-3 text-sm font-bold text-white"
-      >
-        はい
-      </button>
-
-      <button
-        type="button"
-        onClick={() => {
-          setShowInviteConfirm(false);
-          setPickedRole(null);
-          setJoinCode("");
-          setRoomCode("");
-          setInviteTeamName("");
-          setParticipantJoinMode("code");
-          router.replace("/");
-        }}
-        className="rounded-xl border border-line px-3 py-3 text-sm font-medium text-ink"
-      >
-        キャンセル
-      </button>
-
-      <button
-        type="button"
-        onClick={() => router.push("/help")}
-        className="rounded-xl border border-line px-3 py-3 text-sm font-medium text-ink"
-      >
-        運営に連絡
-      </button>
-    </div>
-  </div>
-)}
+          {showInviteConfirm && (
+            <TeamInviteConfirmation
+              teamName={inviteTeamName}
+              onConfirm={() => {
+                setShowInviteConfirm(false);
+                setPickedRole("participant");
+              }}
+              onCancel={cancelTeamInvite}
+            />
+          )}
           {viewer && (
             <div className="mb-4 flex items-center gap-3 rounded-xl border border-line/70 bg-sand/60 p-3 shadow-inset">
               {viewer.avatarUrl ? (
@@ -1067,7 +1026,7 @@ export function OnboardingClient({
                       >
                         <button
                           type="button"
-                          onClick={() => void openJoinedEvent(event.id, event.role)}
+                          onClick={() => void openEvent(event.id, event.role)}
                           disabled={isBusy}
                           className="flex min-w-0 flex-1 items-center justify-between px-3 py-2 text-left text-sm text-ink2 disabled:opacity-50"
                         >
@@ -1189,7 +1148,7 @@ export function OnboardingClient({
                             <button
                               key={event.id}
                               type="button"
-                              onClick={() => void openOwnedEvent(event.id)}
+                              onClick={() => void openEvent(event.id, "admin")}
                               disabled={isBusy}
                               className="flex w-full items-center justify-between rounded-lg border border-line px-3 py-2 text-left text-sm text-ink2 transition hover:bg-surface disabled:opacity-50"
                             >

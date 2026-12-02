@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  SESSION_COOKIE,
-  SESSION_MAX_AGE,
-  serializeIdentity
-} from "@/lib/github-auth";
+import { setSessionCookie } from "@/lib/session-cookie";
 import { getCurrentIdentity } from "@/lib/session";
 import { leaveEventAsParticipant } from "@/lib/store";
 
@@ -26,17 +22,7 @@ export async function POST(request: Request) {
     const response = NextResponse.json({ left: true });
     // 開いていたイベントを退出した場合だけ、古い所属を含むcookieを解除する。
     if (identity.eventId === body.eventId) {
-      response.cookies.set(
-        SESSION_COOKIE,
-        serializeIdentity({ ...identity, role: "participant", eventId: undefined }),
-        {
-          httpOnly: true,
-          sameSite: "lax",
-          secure: process.env.NODE_ENV === "production",
-          path: "/",
-          maxAge: SESSION_MAX_AGE
-        }
-      );
+      setSessionCookie(response, { ...identity, role: "participant", eventId: undefined });
     }
     return response;
   } catch (error) {

@@ -3,15 +3,17 @@ import { NextResponse } from "next/server";
 import {
   RETURN_TO_COOKIE,
   SESSION_COOKIE,
-  SESSION_MAX_AGE,
   STATE_COOKIE,
   exchangeCodeForToken,
   fetchGitHubUser,
   getCallbackUrl,
   getSafeReturnTo,
   isGitHubAuthConfigured,
-  serializeIdentity
+  parseIdentity
 } from "@/lib/github-auth";
+import { hasEntryIntent } from "@/lib/entry-routing";
+import { resolveResumeSelection } from "@/lib/event-session";
+import { setSessionCookie } from "@/lib/session-cookie";
 
 export const dynamic = "force-dynamic";
 
@@ -54,17 +56,16 @@ export async function GET(request: Request) {
     const safeReturnTo = getSafeReturnTo(returnTo, origin);
 
     const destination = new URL(safeReturnTo, origin);
+    const resume = destination.pathname === "/" && !destination.hash &&
+      !hasEntryIntent(Object.fromEntries(destination.searchParams))
+      ? await resolveResumeSelection(identity, parseIdentity(cookieStore.get(SESSION_COOKIE)?.value))
+      : null;
+    if (resume) destination.pathname = "/dashboard";
+
     destination.searchParams.set("logged_in", "1");
     const response = NextResponse.redirect(destination);
     response.cookies.delete(RETURN_TO_COOKIE);
-
-    response.cookies.set(SESSION_COOKIE, serializeIdentity(identity), {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: SESSION_MAX_AGE
-    });
+    setSessionCookie(response, resume ? { ...identity, ...resume } : identity);
     response.cookies.delete(STATE_COOKIE);
 
     return response;

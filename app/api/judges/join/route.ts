@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
-import {
-  SESSION_COOKIE,
-  SESSION_MAX_AGE,
-  serializeIdentity
-} from "@/lib/github-auth";
+import { setEventSession } from "@/lib/event-session";
 import { getCurrentIdentity } from "@/lib/session";
 import {
   getEvent,
@@ -70,27 +66,16 @@ export async function POST(request: Request) {
         teamName: role === "participant" ? existingEvent?.teamName : undefined
       }
     });
-    response.cookies.set(
-      SESSION_COOKIE,
-      serializeIdentity({
-        githubId: identity?.githubId ?? 0,
-        login,
-        displayName,
-        avatarUrl: identity?.avatarUrl ?? null,
-        role,
-        eventId,
-        issuedAt: Math.floor(Date.now() / 1000),
-        accessToken: identity?.accessToken,
-        scopes: identity?.scopes
-      }),
-      {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: SESSION_MAX_AGE
-      }
-    );
+    await setEventSession(response, {
+      githubId: identity?.githubId ?? 0,
+      login,
+      displayName,
+      avatarUrl: identity?.avatarUrl ?? null,
+      role,
+      issuedAt: Math.floor(Date.now() / 1000),
+      accessToken: identity?.accessToken,
+      scopes: identity?.scopes
+    }, { role, eventId });
     return response;
   } catch (error) {
     return NextResponse.json(

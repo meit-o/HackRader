@@ -14,7 +14,7 @@ export function PublicEntry() {
           </div>
           <nav className={styles.utility} aria-label="補助メニュー">
             <Link className={styles.about} href="/about">HackRadarとは</Link>
-            <Link className={styles.about} href="/?role=participant">ログイン</Link>
+            <a className={styles.about} href="/api/auth/github">GitHubでログイン</a>
           </nav>
         </div>
       </header>

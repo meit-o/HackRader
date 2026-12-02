@@ -1,11 +1,6 @@
 import { NextResponse } from "next/server";
-import {
-  isGitHubAuthConfigured,
-  SESSION_COOKIE,
-  SESSION_MAX_AGE,
-  serializeIdentity,
-  type GitHubIdentity
-} from "@/lib/github-auth";
+import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { setEventSession } from "@/lib/event-session";
 import { ensureRepoWebhook, type WebhookSetupResult } from "@/lib/github-webhook-setup";
 import { getCurrentIdentity } from "@/lib/session";
 import {
@@ -16,27 +11,6 @@ import {
 } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
-
-function setEventSession(
-  response: NextResponse,
-  identity: GitHubIdentity | null,
-  eventId: string | undefined,
-  role: "participant" | "mentor" | "admin" | "judge"
-) {
-  if (!identity || !eventId) return response;
-  response.cookies.set(
-    SESSION_COOKIE,
-    serializeIdentity({ ...identity, role, eventId }),
-    {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: process.env.NODE_ENV === "production",
-      path: "/",
-      maxAge: SESSION_MAX_AGE
-    }
-  );
-  return response;
-}
 
 export async function POST(request: Request) {
   const identity = await getCurrentIdentity();
@@ -88,14 +62,11 @@ export async function POST(request: Request) {
     );
   }
 
-  if (event) {
-    if (!eventCode) {
-      return NextResponse.json(
-        { error: "招待コードを入力してください。運営から配られたイベントのコードです。" },
-        { status: 400 }
-      );
-    }
-
+  if (event && !eventCode) {
+    return NextResponse.json(
+      { error: "招待コードを入力してください。運営から配られたイベントのコードです。" },
+      { status: 400 }
+    );
   }
 
   // 2つの欄を取り違えたときは、その場で気づけるようにする。
@@ -121,6 +92,7 @@ export async function POST(request: Request) {
 
     // リポジトリは任意。指定があればこの場で紐づけ、Webhookも自動登録する。
     let webhook: WebhookSetupResult | null = null;
+    let repoWarning: string | undefined;
 
     if (body.githubRepo?.trim() && session.teamId) {
       try {
@@ -137,22 +109,7 @@ export async function POST(request: Request) {
         }
       } catch (repoError) {
         // 参加自体は成立させ、リポジトリはあとから設定してもらう。
-        const response = NextResponse.json({
-          session: {
-            ...session,
-            role: "participant"
-          },
-          repoWarning:
-            repoError instanceof Error
-              ? repoError.message
-              : "リポジトリを設定できませんでした。"
-        });
-        return setEventSession(
-          response,
-          identity,
-          session.eventId,
-          "participant"
-        );
+        repoWarning = repoError instanceof Error ? repoError.message : "リポジトリを設定できませんでした。";
       }
     }
 
@@ -161,14 +118,12 @@ export async function POST(request: Request) {
         ...session,
         role: "participant"
       },
-      webhook
+      ...(repoWarning !== undefined ? { repoWarning } : { webhook })
     });
-    return setEventSession(
-      response,
-      identity,
-      session.eventId,
-      "participant"
-    );
+    if (identity && session.eventId) {
+      await setEventSession(response, identity, { eventId: session.eventId, role: "participant" });
+    }
+    return response;
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "チームに参加できませんでした。" },

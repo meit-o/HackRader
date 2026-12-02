@@ -1,9 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  SESSION_COOKIE,
-  SESSION_MAX_AGE,
-  serializeIdentity
-} from "@/lib/github-auth";
+import { setEventSession } from "@/lib/event-session";
 import { getCurrentIdentity } from "@/lib/session";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
 import { createEvent } from "@/lib/store";
@@ -30,17 +26,7 @@ export async function POST(request: Request) {
       endsAt: body.endsAt
     });
     const response = NextResponse.json({ event: { ...event, mentor_invite_code: createMentorInviteCode(event) } });
-    response.cookies.set(
-      SESSION_COOKIE,
-      serializeIdentity({ ...identity, role: "admin", eventId: event.id }),
-      {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production",
-        path: "/",
-        maxAge: SESSION_MAX_AGE
-      }
-    );
+    await setEventSession(response, identity, { role: "admin", eventId: event.id });
     return response;
   } catch (error) {
     return NextResponse.json(

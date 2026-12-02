@@ -1,5 +1,8 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { NextResponse } from "next/server";
 import { getDataSource } from "@/lib/database";
+import { resolveResumeSelection, setEventSession } from "@/lib/event-session";
+import type { GitHubIdentity } from "@/lib/github-auth";
 import {
   acceptHelpReply, createEvent, createHelpPost, createHelpReply, createTeamByName,
   createTeamInviteForTeam, getHackVerseState, getMembershipInEvent, joinTeamWithInvite,
@@ -51,6 +54,42 @@ describe.skipIf(!auditUrl)("PostgreSQL security and concurrent workflows", () =>
     expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1);
     expect(results.filter((result) => result.status === "rejected")).toHaveLength(1);
     expect(await getMembershipInEvent({ eventId: event.id, githubUsername })).not.toBeNull();
+  });
+
+  it("remembers the most recent event across re-login and rechecks the team", async () => {
+    const identity: GitHubIdentity = {
+      githubId: Number.parseInt(crypto.randomUUID().slice(0, 8), 16) + 1,
+      login: `resume-${event.id}`,
+      role: "participant",
+      displayName: "Returning participant",
+      avatarUrl: null,
+      issuedAt: Math.floor(Date.now() / 1000)
+    };
+    const other = await createEvent({
+      name: `Other audit event ${event.id}`,
+      ownerGithubUsername: event.owner_github_username
+    });
+    const otherTeam = await createTeamByName({ name: "Other audit team", eventId: other.id });
+    const otherInvite = await createTeamInviteForTeam({ teamId: otherTeam.id, invitedBy: "Audit" });
+    for (const invite of [firstInvite, otherInvite]) {
+      await joinTeamWithInvite({
+        code: invite.code,
+        githubUsername: identity.login,
+        displayName: identity.displayName
+      });
+    }
+
+    const firstSelection = { eventId: event.id, role: "participant" } as const;
+    const lastSelection = { eventId: other.id, role: "participant" } as const;
+    await setEventSession(NextResponse.json({}), identity, firstSelection);
+    await setEventSession(NextResponse.json({}), identity, lastSelection);
+    expect(await resolveResumeSelection(identity, null)).toEqual(lastSelection);
+
+    await source.query(
+      "DELETE FROM team_members USING users WHERE team_members.user_id = users.id AND users.github_username = $1 AND team_members.team_id = $2",
+      [identity.login, otherTeam.id]
+    );
+    expect(await resolveResumeSelection(identity, { ...identity, ...firstSelection })).toBeNull();
   });
 
   it("rolls back the user and team membership if event membership cannot be saved", async () => {
