@@ -67,11 +67,35 @@
   letter-spacing: -0.025em;
 }
 
-.utility {
+.utility,
+.utilityLinks {
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   justify-content: flex-end;
   column-gap: clamp(12px, 2vw, 24px);
+}
+
+.themeToggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 44px;
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 1px solid var(--entry-line);
+  border-radius: var(--entry-radius);
+  color: var(--entry-ink);
+  background: var(--entry-surface);
+}
+
+.themeToggle:active {
+  border-color: var(--entry-field-line);
+}
+
+.themeToggle svg {
+  color: inherit;
 }
 
 .about,
@@ -181,9 +205,24 @@
 }
 
 @media (hover: hover) {
+  .themeToggle:hover { background: var(--entry-bg); }
   .about:hover { text-decoration: underline; }
   .code:hover { background: var(--entry-bg); }
   .primary:hover:not(:active) { background: var(--entry-action-hover); }
+}
+
+@media (max-width: 520px) {
+  .headerInner {
+    flex-wrap: wrap;
+    gap: 0;
+    padding-block: 8px;
+  }
+
+  .utility {
+    width: 100%;
+    justify-content: space-between;
+    column-gap: 8px;
+  }
 }
 
 @media (max-width: 767px) {

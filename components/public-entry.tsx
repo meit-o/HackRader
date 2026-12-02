@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { HackRadarLogo } from "@/components/hackradar-logo";
+import { ThemeToggle } from "@/components/theme-toggle";
 import styles from "./public-entry.module.css";
 
 export function PublicEntry() {
@@ -12,10 +13,13 @@ export function PublicEntry() {
             <span aria-hidden="true"><HackRadarLogo className="size-9" /></span>
             <span>HackRadar</span>
           </div>
-          <nav className={styles.utility} aria-label="補助メニュー">
-            <Link className={styles.about} href="/about">HackRadarとは</Link>
-            <a className={styles.about} href="/api/auth/github">GitHubでログイン</a>
-          </nav>
+          <div className={styles.utility}>
+            <nav className={styles.utilityLinks} aria-label="補助メニュー">
+              <Link className={styles.about} href="/about">HackRadarとは</Link>
+              <a className={styles.about} href="/api/auth/github">GitHubでログイン</a>
+            </nav>
+            <ThemeToggle className={styles.themeToggle} />
+          </div>
         </div>
       </header>
 
