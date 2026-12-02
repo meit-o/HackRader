@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (isGitHubAuthConfigured() && !identity) {
+  if (isGitHubAuthConfigured() && (!identity || identity.signInProvider === "google")) {
     return NextResponse.json(
       { error: "GitHubでログインしてからチームに参加してください。" },
       { status: 401 }

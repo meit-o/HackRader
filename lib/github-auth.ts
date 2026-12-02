@@ -11,11 +11,15 @@ export const SESSION_COOKIE = "hackverse-auth";
 export const STATE_COOKIE = "hackverse-oauth-state";
 /** 認可後に戻す先を一時的に預けておくcookie。 */
 export const RETURN_TO_COOKIE = "hackverse-return-to";
+export const GITHUB_LINK_COOKIE = "hackradar-github-link";
 export const SESSION_MAX_AGE = 60 * 60 * 12; // 12時間
 
 export type GitHubIdentity = {
   githubId: number;
   login: string;
+  githubLogin?: string;
+  googleLinked?: boolean;
+  signInProvider?: "google";
   displayName: string;
   avatarUrl: string | null;
   role: UserRole;
@@ -82,6 +86,9 @@ type SessionClaims = {
   iat: number;
   exp: number;
   login: string;
+  gl?: string;
+  google?: boolean;
+  provider?: "google";
   name: string;
   avatar: string | null;
   role: UserRole;
@@ -124,6 +131,9 @@ export function serializeIdentity(identity: GitHubIdentity): string {
     iat: identity.issuedAt,
     exp: identity.issuedAt + SESSION_MAX_AGE,
     login: identity.login,
+    gl: identity.githubLogin,
+    google: identity.googleLinked,
+    provider: identity.signInProvider,
     name: identity.displayName,
     avatar: identity.avatarUrl,
     role: identity.role,
@@ -187,6 +197,9 @@ export function parseIdentity(token: string | undefined): GitHubIdentity | null 
     return {
       githubId: Number(claims.sub),
       login: claims.login,
+      ...(claims.gl ? { githubLogin: claims.gl } : {}),
+      ...(claims.google ? { googleLinked: true } : {}),
+      ...(claims.provider === "google" ? { signInProvider: "google" as const } : {}),
       displayName: claims.name,
       avatarUrl: claims.avatar,
       role: claims.role,

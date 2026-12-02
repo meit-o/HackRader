@@ -63,6 +63,14 @@ https://<Vercelのドメイン>/api/auth/wakatime/callback
 
 `GITHUB_OAUTH_CALLBACK_URL`や`WAKATIME_OAUTH_CALLBACK_URL`を明示している場合も、それぞれ上記のURLに合わせます。これらの環境変数はVercelで変更後、再デプロイが必要です。ローカルやPreviewには、その環境専用のOAuth設定を使ってください。
 
+### 運営向けのGoogleログイン（任意）
+
+1. Google Auth PlatformでWeb applicationのOAuthクライアントを作成します。Productionの承認済みリダイレクトURIは `https://www.hackradar.dev/api/auth/google/callback` です。ローカル確認用は `http://localhost:3000/api/auth/google/callback` を使います。
+2. Vercelの該当環境に `GOOGLE_CLIENT_ID` と `GOOGLE_CLIENT_SECRET` を設定して再デプロイします。既存の `DATABASE_URL`、GitHub OAuth設定、JWT用の認証設定も必要です。
+3. 既存の主催者はGitHubでログインした状態で、運営の画面から「Googleログインを追加する」を選びます。Googleから始める場合は「イベントを主催する」の画面からGoogleでログインできます。
+
+別々のHackRadarアカウントに所属情報がある場合は、自動統合せず連携を拒否します。Googleログインを利用できる環境では、TypeORMがアカウント連携用のマイグレーションを適用します。
+
 ## Organizationにチーム用リポジトリを作る
 
 1. [GitHub Appを登録](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)します。リポジトリ権限は **Repository creation: Read and write** と **Webhooks: Read and write**、Organization権限は **Members: Read-only** を設定します。GitHub App自体のWebhookは無効にし、HackRadarがリポジトリごとに既存の `/api/github/webhook` を登録します。

@@ -67,6 +67,7 @@ export async function POST(request: Request) {
       }
     });
     await setEventSession(response, {
+      ...identity,
       githubId: identity?.githubId ?? 0,
       login,
       displayName,

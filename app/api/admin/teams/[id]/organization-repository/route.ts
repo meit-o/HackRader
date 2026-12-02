@@ -23,7 +23,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const access = await getActiveEventOwner();
-  if (!access || access.identity.githubId <= 0) {
+  if (!access || access.identity.githubId <= 0 || access.identity.signInProvider === "google") {
     return NextResponse.json({ error: "イベントの運営者としてGitHubでログインしてください。" }, { status: 403 });
   }
 
@@ -53,7 +53,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const token = await authorizeOrganizationRepositoryCreation({
       organization,
-      login: access.identity.login,
+      login: access.identity.githubLogin ?? access.identity.login,
       githubId: access.identity.githubId
     });
 

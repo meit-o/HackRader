@@ -8,12 +8,12 @@ export const maxDuration = 60;
 
 export async function GET() {
   const access = await getActiveEventOwner();
-  if (!access || access.identity.githubId <= 0) {
+  if (!access || access.identity.githubId <= 0 || access.identity.signInProvider === "google") {
     return NextResponse.json({ error: "イベントの運営者としてGitHubでログインしてください。" }, { status: 403 });
   }
   try {
     const targets = await listOrganizationRepositoryTargets({
-      login: access.identity.login,
+      login: access.identity.githubLogin ?? access.identity.login,
       githubId: access.identity.githubId
     });
     return NextResponse.json(targets, { headers: { "Cache-Control": "private, no-store" } });

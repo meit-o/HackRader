@@ -10,7 +10,7 @@ export async function POST(request: Request) {
   const identity = await getCurrentIdentity();
   const authRequired = isGitHubAuthConfigured();
 
-  if (authRequired && !identity) {
+  if (authRequired && (!identity || identity.signInProvider === "google")) {
     return NextResponse.json(
       { error: "GitHubでログインしてから参加してください。" },
       { status: 401 }

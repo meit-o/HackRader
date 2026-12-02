@@ -1,4 +1,5 @@
 import type { NextResponse } from "next/server";
+import { getAccountKey } from "@/lib/account-key";
 import { getDataSource, isDatabaseConfigured } from "@/lib/database";
 import type { GitHubIdentity } from "@/lib/github-auth";
 import { setSessionCookie } from "@/lib/session-cookie";
@@ -28,15 +29,16 @@ export async function setEventSession(
   selection: EventSelection
 ) {
   setSessionCookie(response, { ...identity, ...selection });
-  if (!Number.isSafeInteger(identity.githubId) || identity.githubId <= 0) return;
+  const accountKey = getAccountKey(identity);
+  if (!accountKey) return;
 
   try {
     if (!isDatabaseConfigured()) return;
     const db = await getDataSource();
     await db.query(
-      `INSERT INTO last_event_selections (github_id, event_id, role) VALUES ($1, $2, $3)
-       ON CONFLICT (github_id) DO UPDATE SET event_id = EXCLUDED.event_id, role = EXCLUDED.role`,
-      [identity.githubId, selection.eventId, selection.role]
+      `INSERT INTO last_event_selections (account_key, event_id, role) VALUES ($1, $2, $3)
+       ON CONFLICT (account_key) DO UPDATE SET event_id = EXCLUDED.event_id, role = EXCLUDED.role`,
+      [accountKey, selection.eventId, selection.role]
     );
   } catch (error) {
     // Joining or switching has already succeeded, so the current signed session stays usable.
@@ -44,12 +46,12 @@ export async function setEventSession(
   }
 }
 
-async function getSavedSelection(githubId: number): Promise<EventSelection | undefined> {
+async function getSavedSelection(accountKey: string): Promise<EventSelection | undefined> {
   if (!isDatabaseConfigured()) return undefined;
   const db = await getDataSource();
   const [selection]: EventSelection[] = await db.query(
-    'SELECT event_id AS "eventId", role FROM last_event_selections WHERE github_id = $1',
-    [githubId]
+    'SELECT event_id AS "eventId", role FROM last_event_selections WHERE account_key = $1',
+    [accountKey]
   );
   return selection;
 }
@@ -59,13 +61,14 @@ export async function resolveResumeSelection(
   identity: GitHubIdentity,
   previousIdentity: GitHubIdentity | null
 ): Promise<EventSelection | null> {
-  if (!Number.isSafeInteger(identity.githubId) || identity.githubId <= 0) return null;
+  const accountKey = getAccountKey(identity);
+  if (!accountKey) return null;
 
   try {
-    const saved = await getSavedSelection(identity.githubId);
+    const saved = await getSavedSelection(accountKey);
     if (saved) return (await getEventSessionAccess(identity.login, saved)) ? saved : null;
 
-    if (previousIdentity?.githubId === identity.githubId && previousIdentity.eventId) {
+    if (previousIdentity?.eventId && getAccountKey(previousIdentity) === accountKey) {
       const previous = { eventId: previousIdentity.eventId, role: previousIdentity.role };
       if (await getEventSessionAccess(identity.login, previous)) return previous;
     }

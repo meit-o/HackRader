@@ -2,25 +2,27 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import {
   RETURN_TO_COOKIE,
+  GITHUB_LINK_COOKIE,
   SESSION_COOKIE,
   STATE_COOKIE,
   exchangeCodeForToken,
   fetchGitHubUser,
   getCallbackUrl,
-  getSafeReturnTo,
   isGitHubAuthConfigured,
   parseIdentity
 } from "@/lib/github-auth";
-import { hasEntryIntent } from "@/lib/entry-routing";
-import { resolveResumeSelection } from "@/lib/event-session";
-import { setSessionCookie } from "@/lib/session-cookie";
+import { applyGitHubAccountLink, linkGitHubToGoogle, LoginLinkConflict } from "@/lib/google-accounts";
+import { isGoogleAuthConfigured } from "@/lib/google-config";
+import { finishLogin } from "@/lib/oauth-session";
 
 export const dynamic = "force-dynamic";
 
 function redirectWithError(origin: string, reason: string) {
   const url = new URL("/", origin);
   url.searchParams.set("auth_error", reason);
-  return NextResponse.redirect(url);
+  const response = NextResponse.redirect(url);
+  for (const cookie of [STATE_COOKIE, RETURN_TO_COOKIE, GITHUB_LINK_COOKIE]) response.cookies.delete(cookie);
+  return response;
 }
 
 export async function GET(request: Request) {
@@ -44,32 +46,33 @@ export async function GET(request: Request) {
     return redirectWithError(origin, "state_mismatch");
   }
 
+  const previous = parseIdentity(cookieStore.get(SESSION_COOKIE)?.value);
+  const linkTo = cookieStore.get(GITHUB_LINK_COOKIE)?.value;
+  if (linkTo && (!isGoogleAuthConfigured() || previous?.signInProvider !== "google" || previous.login !== linkTo)) {
+    return redirectWithError(origin, "link_invalid");
+  }
+
   try {
     const { accessToken, scopes } = await exchangeCodeForToken({
       code,
       callbackUrl: getCallbackUrl(request)
     });
-    const identity = await fetchGitHubUser(accessToken, scopes);
-
-    // 認可前に見ていた場所へ戻す。無ければトップ。
-    const returnTo = cookieStore.get(RETURN_TO_COOKIE)?.value;
-    const safeReturnTo = getSafeReturnTo(returnTo, origin);
-
-    const destination = new URL(safeReturnTo, origin);
-    const resume = destination.pathname === "/" && !destination.hash &&
-      !hasEntryIntent(Object.fromEntries(destination.searchParams))
-      ? await resolveResumeSelection(identity, parseIdentity(cookieStore.get(SESSION_COOKIE)?.value))
-      : null;
-    if (resume) destination.pathname = "/dashboard";
-
-    destination.searchParams.set("logged_in", "1");
-    const response = NextResponse.redirect(destination);
-    response.cookies.delete(RETURN_TO_COOKIE);
-    setSessionCookie(response, resume ? { ...identity, ...resume } : identity);
-    response.cookies.delete(STATE_COOKIE);
+    const github = await fetchGitHubUser(accessToken, scopes);
+    let identity = process.env.DATABASE_URL ? await applyGitHubAccountLink(github) : github;
+    if (linkTo && previous) {
+      if (previous.githubId === 0) identity = await linkGitHubToGoogle(previous, github);
+      else {
+        if (previous.githubId !== github.githubId || previous.login !== identity.login || !identity.googleLinked) {
+          throw new LoginLinkConflict();
+        }
+        identity = { ...identity, role: previous.role, eventId: previous.eventId };
+      }
+    }
+    const response = await finishLogin(origin, cookieStore.get(RETURN_TO_COOKIE)?.value, identity, previous);
+    for (const cookie of [STATE_COOKIE, RETURN_TO_COOKIE, GITHUB_LINK_COOKIE]) response.cookies.delete(cookie);
 
     return response;
-  } catch {
-    return redirectWithError(origin, "exchange_failed");
+  } catch (error) {
+    return redirectWithError(origin, error instanceof LoginLinkConflict ? "link_conflict" : "exchange_failed");
   }
 }

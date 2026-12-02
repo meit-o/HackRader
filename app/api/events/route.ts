@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAccountKey } from "@/lib/account-key";
 import { setEventSession } from "@/lib/event-session";
 import { getCurrentIdentity } from "@/lib/session";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
@@ -9,8 +10,8 @@ export const dynamic = "force-dynamic";
 /** ログイン済みの人が、自分だけが管理できる新規イベントを作成する。 */
 export async function POST(request: Request) {
   const identity = await getCurrentIdentity();
-  if (!identity || identity.githubId <= 0) {
-    return NextResponse.json({ error: "主催するにはGitHubでログインしてください。" }, { status: 401 });
+  if (!identity || !getAccountKey(identity)) {
+    return NextResponse.json({ error: "主催するにはログインしてください。" }, { status: 401 });
   }
 
   const body = (await request.json().catch(() => ({}))) as {

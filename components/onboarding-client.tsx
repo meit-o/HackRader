@@ -43,6 +43,9 @@ type Viewer = {
   displayName: string;
   avatarUrl: string | null;
   role: UserRole;
+  githubLogin?: string;
+  googleLinked?: boolean;
+  signInProvider?: "google";
 };
 
 /** GitHub の追加認可で画面を離れる間だけ保持する、参加フォームの入力値。 */
@@ -65,9 +68,13 @@ const roleLabels: Record<UserRole, string> = {
 
 const authErrorMessages: Record<string, string> = {
   not_configured: "GitHubログインが未設定です。環境変数を確認してください。",
-  denied: "GitHubの認可がキャンセルされました。",
+  denied: "ログインがキャンセルされました。",
   state_mismatch: "認証の検証に失敗しました。もう一度お試しください。",
-  exchange_failed: "GitHubとの通信に失敗しました。もう一度お試しください。"
+  exchange_failed: "GitHubとの通信に失敗しました。もう一度お試しください。",
+  google_unavailable: "Googleログインはまだ利用できません。",
+  google_failed: "Googleでログインできませんでした。もう一度お試しください。",
+  link_invalid: "アカウント連携を続けられませんでした。ログインしてやり直してください。",
+  link_conflict: "選んだアカウントは別のHackRadarアカウントで使われています。元のアカウントでログインしてください。"
 };
 
 function saveSession(session: AppSession) {
@@ -191,6 +198,7 @@ export function OnboardingClient({
   ownedEvents = [],
   joinedEvents = [],
   authConfigured,
+  googleConfigured = false,
   organizationRepository,
   viewer
 }: {
@@ -202,6 +210,7 @@ export function OnboardingClient({
   ownedEvents?: HackEvent[];
   joinedEvents?: JoinedEvent[];
   authConfigured: boolean;
+  googleConfigured?: boolean;
   organizationRepository: { configured: boolean; installUrl: string | null } | null;
   viewer: Viewer | null;
 }) {
@@ -267,8 +276,8 @@ export function OnboardingClient({
   const isStaff = viewer?.role === "admin";
   const canManage = isStaff;
   // メンターと審査員はGitHubログイン不要。参加者と運営だけログインを求める。
-  const needsLogin =
-    !viewer && pickedRole !== "mentor" && pickedRole !== "judge";
+  const needsLogin = (!viewer && pickedRole !== "mentor" && pickedRole !== "judge") ||
+    (viewer?.signInProvider === "google" && pickedRole === "participant");
 
   useEffect(() => {
     const restoreDraft = window.setTimeout(() => {
@@ -344,7 +353,7 @@ export function OnboardingClient({
 
   // 運営としてログインしている場合だけ、選択用にリポジトリ一覧を取りに行く。
   useEffect(() => {
-    if (!viewer) return;
+    if (!viewer || viewer.signInProvider === "google") return;
 
     let cancelled = false;
     const markLoading = window.setTimeout(() => setReposState("loading"), 0);
@@ -960,7 +969,7 @@ export function OnboardingClient({
                   {viewer.displayName}
                 </p>
                 <p className="truncate font-mono text-xs text-muted">
-                  @{viewer.login}・{roleLabels[viewer.role]}
+                  {viewer.githubLogin ? `@${viewer.githubLogin}・` : ""}{roleLabels[viewer.role]}
                 </p>
               </div>
               {/* 一度入った人がトップに戻ってきたとき、行き先を失わないようにする。 */}
@@ -1073,7 +1082,7 @@ export function OnboardingClient({
                   )}
                   <p className="mb-4 text-sm leading-6 text-ink2">
                     {pickedRole === "admin"
-                      ? "運営はGitHubログインが必要です。イベントの作成やリセットができるため、本人確認をしています。"
+                      ? "イベントを作成・管理するためにログインします。"
                       : "参加者はGitHubログインが必要です。リポジトリの選択とWebhookの自動設定に使います。"}
                   </p>
                   <a
@@ -1087,9 +1096,32 @@ export function OnboardingClient({
                     <Github className="size-5" />
                     GitHubでログイン
                   </a>
+                  {pickedRole === "admin" && googleConfigured && (
+                    <a
+                      href="/api/auth/google?return_to=%2F%3Frole%3Dadmin"
+                      className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:bg-paper2"
+                    >
+                      Googleでログイン
+                    </a>
+                  )}
                 </>
               ) : pickedRole === "admin" ? (
-                canManage ? (
+                <>
+                {googleConfigured && viewer && (
+                  <div className="mb-3 flex flex-wrap gap-3 text-sm font-medium text-ink">
+                    {viewer.signInProvider === "google" && (
+                      <a href="/api/auth/github?link=1" className="underline underline-offset-4">
+                        {viewer.githubLogin ? "GitHub連携を有効にする" : "GitHubアカウントを連携する"}
+                      </a>
+                    )}
+                    {viewer.githubLogin && !viewer.googleLinked && (
+                      <a href="/api/auth/google?link=1" className="underline underline-offset-4">
+                        Googleログインを追加する
+                      </a>
+                    )}
+                  </div>
+                )}
+                {canManage ? (
                   <div className="space-y-3">
                     {/* 運営はチームに参加しないので、自動では画面が切り替わらない。
                         ここに入口を置かないとダッシュボードへ行く手段が無くなる。 */}
@@ -1160,7 +1192,8 @@ export function OnboardingClient({
                       </div>
                     )}
                   </div>
-                )
+                )}
+                </>
               ) : pickedRole === "judge" ? (
                 <form onSubmit={joinJudge} className="space-y-4">
                   <p className="text-xs leading-5 text-muted">

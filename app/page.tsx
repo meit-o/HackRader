@@ -6,6 +6,7 @@ import { PublicEntry } from "@/components/public-entry";
 import { getGitHubAppInstallUrl, isOrganizationRepositoryCreationConfigured } from "@/lib/github-organization";
 import { getAuthStatus } from "@/lib/session";
 import { hasEntryIntent } from "@/lib/entry-routing";
+import { isGoogleAuthConfigured } from "@/lib/google-config";
 import {
   getEvent,
   getEventsJoinedBy,
@@ -26,9 +27,10 @@ export default async function Page({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const [{ isConfigured, identity }, params] = await Promise.all([getAuthStatus(), searchParams]);
+  const googleConfigured = isGoogleAuthConfigured();
   if (!hasEntryIntent(params)) {
     if (identity?.eventId) redirect("/dashboard");
-    if (!identity) return <PublicEntry />;
+    if (!identity) return <PublicEntry googleConfigured={googleConfigured} />;
   }
 
   const [invites, state, hackEvent, ownedEvents, joinedEvents] = await Promise.all([
@@ -53,6 +55,7 @@ export default async function Page({
       ownedEvents={ownedEvents}
       joinedEvents={joinedEvents}
       authConfigured={isConfigured}
+      googleConfigured={googleConfigured}
       organizationRepository={identity?.role === "admin"
         ? { configured: isOrganizationRepositoryCreationConfigured(), installUrl: getGitHubAppInstallUrl() }
         : null}
@@ -62,7 +65,10 @@ export default async function Page({
               login: identity.login,
               displayName: identity.displayName,
               avatarUrl: identity.avatarUrl,
-              role: identity.role
+              role: identity.role,
+              githubLogin: identity.githubLogin ?? (identity.githubId > 0 ? identity.login : undefined),
+              googleLinked: identity.googleLinked,
+              signInProvider: identity.signInProvider
             }
           : null
       }

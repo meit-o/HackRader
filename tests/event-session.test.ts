@@ -46,7 +46,7 @@ afterEach(() => vi.unstubAllEnvs());
 it("restores the last selection for the signed-in GitHub account", async () => {
   mocks.query.mockResolvedValue([selection]);
   expect(await resolveResumeSelection(attendee, null)).toEqual(selection);
-  expect(mocks.query).toHaveBeenCalledWith(expect.stringContaining("WHERE github_id = $1"), [123]);
+  expect(mocks.query).toHaveBeenCalledWith(expect.stringContaining("WHERE account_key = $1"), ["github:123"]);
   expect(mocks.team).toHaveBeenCalledWith({ eventId: "event-b", githubUsername: "alice" });
 });
 
@@ -79,7 +79,19 @@ it("issues an HttpOnly JWT and remembers explicit event selections", async () =>
   const cookie = response.cookies.get(SESSION_COOKIE);
   expect(cookie).toMatchObject({ httpOnly: true, sameSite: "lax", path: "/" });
   expect(parseIdentity(cookie?.value)).toMatchObject(selection);
-  expect(mocks.query).toHaveBeenCalledWith(expect.stringContaining("ON CONFLICT"), [123, "event-b", "participant"]);
+  expect(mocks.query).toHaveBeenCalledWith(expect.stringContaining("ON CONFLICT"), ["github:123", "event-b", "participant"]);
+});
+
+it("preserves the Google-first account key after linking GitHub", async () => {
+  const googleAccount = { ...attendee, login: "google:principal", githubId: 0, googleLinked: true, signInProvider: "google" as const };
+  const response = NextResponse.json({});
+  await setEventSession(response, googleAccount, { eventId: "event-b", role: "admin" });
+  expect(parseIdentity(response.cookies.get(SESSION_COOKIE)?.value)).toMatchObject({ ...googleAccount, role: "admin" });
+  expect(mocks.query).toHaveBeenCalledWith(expect.stringContaining("ON CONFLICT"), ["google:principal", "event-b", "admin"]);
+  mocks.query.mockResolvedValue([{ eventId: "event-b", role: "admin" }]);
+  mocks.owner.mockResolvedValue(true);
+  expect(await resolveResumeSelection({ ...googleAccount, githubId: 123, signInProvider: undefined }, null))
+    .toEqual({ eventId: "event-b", role: "admin" });
 });
 
 it("does not store preferences for invite-only guests", async () => {
