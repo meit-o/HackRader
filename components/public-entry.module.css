@@ -374,18 +374,30 @@
 
 @media (max-width: 520px) {
   .headerInner {
-    flex-wrap: wrap;
-    gap: 0;
-    padding-block: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+    padding-block: 12px;
   }
 
   .utility {
-    width: 100%;
-    justify-content: space-between;
-    column-gap: 8px;
+    display: contents;
+  }
+
+  .utilityLinks {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    gap: 8px 16px;
+  }
+
+  .themeToggle {
+    grid-column: 2;
+    grid-row: 1;
   }
 
   .organizerPage .headerInner {
+    display: flex;
     flex-wrap: nowrap;
   }
 }
