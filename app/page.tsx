@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
-import { IntroContent } from "@/components/intro-content";
 import { OnboardingClient } from "@/components/onboarding-client";
+import { PublicEntry } from "@/components/public-entry";
 import { getGitHubAppInstallUrl, isOrganizationRepositoryCreationConfigured } from "@/lib/github-organization";
 import { getAuthStatus } from "@/lib/session";
 import {
@@ -18,8 +18,19 @@ export const metadata: Metadata = {
   alternates: { canonical: "https://www.hackradar.dev/" }
 };
 
-export default async function Page() {
-  const { isConfigured, identity } = await getAuthStatus();
+export default async function Page({
+  searchParams
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const [{ isConfigured, identity }, params] = await Promise.all([getAuthStatus(), searchParams]);
+  const hasOnboardingContext =
+    params.flow === "join" || Boolean(params.role || params.code || params.room || params.auth_error);
+
+  if (!identity && !hasOnboardingContext) {
+    return <PublicEntry />;
+  }
+
   const [invites, state, hackEvent, ownedEvents, joinedEvents] = await Promise.all([
     // チームの部屋番号は運営だけが一覧で確認できるようにする。
     identity?.role === "admin" && identity.eventId ? getTeamInvites(identity.eventId) : Promise.resolve([]),
@@ -29,7 +40,7 @@ export default async function Page() {
     getEventsJoinedBy(identity?.login)
   ]);
 
-  const onboarding = (
+  return (
     <OnboardingClient
       key={`${identity?.login ?? "guest"}:${identity?.eventId ?? "none"}:${identity?.role ?? "none"}`}
       initialInvites={invites}
@@ -56,22 +67,5 @@ export default async function Page() {
           : null
       }
     />
-  );
-
-  // ログイン済みの表示は従来どおり。未ログインの初回訪問者には、
-  // オンボーディングの上に紹介セクションを置いてアプリの内容を先に伝える。
-  if (identity) {
-    return onboarding;
-  }
-
-  return (
-    <>
-      <div className="bg-paper px-4 pt-10 sm:px-6 sm:pt-12">
-        <div className="mx-auto w-full max-w-3xl">
-          <IntroContent variant="top" />
-        </div>
-      </div>
-      {onboarding}
-    </>
   );
 }

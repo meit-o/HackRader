@@ -1,0 +1,199 @@
+/* Hallmark · macrostructure: two-column entry · tone: modern-minimal · anchor hue: indigo */
+.page {
+  --entry-bg: oklch(98.4% 0.006 267);
+  --entry-surface: oklch(100% 0 0);
+  --entry-ink: oklch(23% 0.034 270);
+  --entry-muted: oklch(46% 0.037 270);
+  --entry-line: oklch(89% 0.018 270);
+  --entry-field-line: oklch(60% 0.04 270);
+  --entry-action: oklch(47% 0.187 268);
+  --entry-action-hover: oklch(42% 0.179 268);
+  --entry-action-pressed: oklch(38% 0.165 268);
+  --entry-on-action: oklch(100% 0 0);
+  --entry-focus: oklch(49% 0.2 268);
+  --entry-radius: 8px;
+  --entry-gutter: clamp(16px, 5vw, 64px);
+  --entry-header-height: 68px;
+
+  min-block-size: 100svh;
+  color: var(--entry-ink);
+  background: var(--entry-bg);
+}
+
+:global(html[data-theme="navy"]) .page {
+  --entry-bg: oklch(21% 0.03 267);
+  --entry-surface: oklch(26% 0.038 267);
+  --entry-ink: oklch(96% 0.012 267);
+  --entry-muted: oklch(81% 0.035 270);
+  --entry-line: oklch(37% 0.044 270);
+  --entry-field-line: oklch(58% 0.05 270);
+  --entry-action: oklch(76% 0.13 268);
+  --entry-action-hover: oklch(82% 0.11 268);
+  --entry-action-pressed: oklch(70% 0.13 268);
+  --entry-on-action: oklch(21% 0.048 268);
+  --entry-focus: oklch(82% 0.11 268);
+}
+
+.page ::selection {
+  color: var(--entry-on-action);
+  background: var(--entry-action);
+}
+
+.header {
+  border-block-end: 1px solid var(--entry-line);
+  background: var(--entry-surface);
+}
+
+.headerInner,
+.layout {
+  width: min(calc(100% - 2 * var(--entry-gutter)), 1120px);
+  margin-inline: auto;
+}
+
+.headerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-block-size: var(--entry-header-height);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 1.25rem;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.utility {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: clamp(12px, 2vw, 24px);
+}
+
+.about,
+.primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 46px;
+  white-space: nowrap;
+  border-radius: var(--entry-radius);
+}
+
+.about {
+  color: var(--entry-muted);
+  font-size: 0.875rem;
+  text-underline-offset: 4px;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: clamp(36px, 6vw, 88px);
+  min-block-size: calc(90svh - var(--entry-header-height));
+  padding-block: clamp(48px, 8vw, 112px);
+}
+
+.intro h1 {
+  min-inline-size: 0;
+  margin: 0;
+  font-size: clamp(2.125rem, 4.5vw, 3.625rem);
+  line-height: 1.25;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+
+.intro h1 span {
+  display: block;
+}
+
+.intro p {
+  margin: 18px 0 28px;
+  color: var(--entry-muted);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+
+.primary {
+  gap: 12px;
+  padding: 0 18px;
+  color: var(--entry-on-action);
+  background: var(--entry-action);
+  font-size: 0.9375rem;
+  font-weight: 700;
+}
+
+.primary:active {
+  background: var(--entry-action-pressed);
+}
+
+.join {
+  min-inline-size: 0;
+  padding: clamp(20px, 3.6vw, 40px);
+  border: 1px solid var(--entry-line);
+  border-radius: 12px;
+  background: var(--entry-surface);
+}
+
+.join h2 {
+  margin: 0 0 22px;
+  font-size: 1.5rem;
+  font-weight: 720;
+  letter-spacing: -0.025em;
+}
+
+.join label {
+  display: block;
+  margin-block-end: 8px;
+  font-size: 0.875rem;
+  font-weight: 650;
+}
+
+.code {
+  width: 100%;
+  min-block-size: 46px;
+  padding: 0 12px;
+  border: 1px solid var(--entry-field-line);
+  border-radius: var(--entry-radius);
+  color: var(--entry-ink);
+  background: var(--entry-surface);
+  caret-color: var(--entry-focus);
+}
+
+.code::placeholder {
+  color: var(--entry-muted);
+}
+
+.join .primary {
+  width: 100%;
+  margin-block-start: 16px;
+}
+
+.page :is(a, input, button):focus-visible {
+  outline-color: var(--entry-focus);
+}
+
+@media (hover: hover) {
+  .about:hover { text-decoration: underline; }
+  .code:hover { background: var(--entry-bg); }
+  .primary:hover:not(:active) { background: var(--entry-action-hover); }
+}
+
+@media (max-width: 767px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: auto;
+    gap: 32px;
+    padding-block: 38px 48px;
+  }
+
+  .intro h1 { font-size: clamp(1.75rem, 6vw, 2.125rem); }
+  .intro p { margin-block: 12px 20px; }
+}

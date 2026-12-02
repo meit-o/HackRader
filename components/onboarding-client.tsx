@@ -61,6 +61,12 @@ const roleLabels: Record<UserRole, string> = {
   judge: "審査員"
 };
 
+function readOnboardingRole(value: string | null): OnboardingRole | null {
+  return value === "participant" || value === "mentor" || value === "admin" || value === "judge"
+    ? value
+    : null;
+}
+
 const authErrorMessages: Record<string, string> = {
   not_configured: "GitHubログインが未設定です。環境変数を確認してください。",
   denied: "GitHubの認可がキャンセルされました。",
@@ -205,6 +211,8 @@ export function OnboardingClient({
 }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const linkedRole = readOnboardingRole(searchParams.get("role"));
+  const hasTeamInvite = Boolean(searchParams.get("code") && searchParams.get("room"));
   const [invites, setInvites] = useState(initialInvites);
   const [teams, setTeams] = useState(initialTeams);
   const [members, setMembers] = useState(initialMembers);
@@ -216,8 +224,8 @@ export function OnboardingClient({
   const [eventEndsAt, setEventEndsAt] = useState(() => toDateTimeLocal(initialEvent?.ends_at));
   // joinCode はイベントの招待コード、roomCode はチームの部屋番号。
   // 複数のハッカソンを動かしたときに部屋番号が衝突しないよう、参加時は両方もらう。
-  const [joinCode, setJoinCode] = useState("");
-  const [roomCode, setRoomCode] = useState("");
+  const [joinCode, setJoinCode] = useState(() => searchParams.get("code")?.trim().toUpperCase() ?? "");
+  const [roomCode, setRoomCode] = useState(() => searchParams.get("room")?.trim().toUpperCase() ?? "");
   const [newTeamName, setNewTeamName] = useState("");
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
   const [editingTeamName, setEditingTeamName] = useState("");
@@ -240,13 +248,15 @@ export function OnboardingClient({
   const [manualRepo, setManualRepo] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [specialty, setSpecialty] = useState("");
-  const [participantJoinMode, setParticipantJoinMode] = useState<"code" | "url">("code");
-  const [inviteTeamName, setInviteTeamName] = useState("");
-  const [showInviteConfirm, setShowInviteConfirm] = useState(false);
+  const [participantJoinMode, setParticipantJoinMode] = useState<"code" | "url">(hasTeamInvite ? "url" : "code");
+  const [inviteTeamName, setInviteTeamName] = useState(searchParams.get("team") ?? "");
+  const [showInviteConfirm, setShowInviteConfirm] = useState(hasTeamInvite);
   const [eventToLeave, setEventToLeave] = useState<JoinedEvent | null>(null);
   // 最初は役割未選択。選ぶまでその役割の入口を出さない。
   // GitHubの認可から戻ったときに選び直しにならないよう、URLの ?role= からも復元する。
-  const [pickedRole, setPickedRole] = useState<OnboardingRole | null>(viewer?.role === "admin" ? "admin" : null);
+  const [pickedRole, setPickedRole] = useState<OnboardingRole | null>(
+    linkedRole ?? (hasTeamInvite ? "participant" : viewer?.role === "admin" ? "admin" : null)
+  );
   const [message, setMessage] = useState("");
   const [isBusy, setIsBusy] = useState(false);
   const [webhook, setWebhook] = useState<WebhookResult | null>(null);
@@ -282,8 +292,8 @@ export function OnboardingClient({
       }
 
     // 認可の往復で役割が消えないよう、URLに残しておいたものを戻す。
-      const sharedRole = searchParams.get("role");
-      if (sharedRole === "participant" || sharedRole === "mentor" || sharedRole === "admin") {
+      const sharedRole = readOnboardingRole(searchParams.get("role"));
+      if (sharedRole) {
         setPickedRole(sharedRole);
       } else if (sharedCode && sharedRoom) {
         setPickedRole("participant");
@@ -1015,12 +1025,24 @@ export function OnboardingClient({
           )}
 
           {pickedRole === null ? (
-            <RolePicker onSelect={setPickedRole} />
+            <>
+              <RolePicker onSelect={setPickedRole} includeOrganizer={Boolean(viewer)} />
+              {!viewer && (
+                <Link href="/" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm text-ink2 hover:underline">
+                  <ChevronLeft className="size-4" aria-hidden="true" />
+                  トップに戻る
+                </Link>
+              )}
+            </>
           ) : (
             <>
               <button
                 type="button"
                 onClick={() => {
+                  if (!viewer && pickedRole === "admin") {
+                    router.push("/");
+                    return;
+                  }
                   setPickedRole(null);
                   setMessage("");
                   setWebhook(null);
@@ -1028,7 +1050,7 @@ export function OnboardingClient({
                 className="mb-4 flex items-center gap-1 text-xs text-muted transition-colors hover:text-ink"
               >
                 <ChevronLeft className="size-3.5" />
-                役割を選び直す
+                {!viewer && pickedRole === "admin" ? "トップに戻る" : "役割を選び直す"}
               </button>
 
               {pickedRole !== "admin" && myJoinedEvents.some((event) => event.role === pickedRole) && (
@@ -1083,6 +1105,13 @@ export function OnboardingClient({
 
               {needsLogin ? (
                 <>
+                  {pickedRole === "admin" && (
+                    <ol aria-label="開催までの流れ" className="mb-4 list-decimal space-y-1.5 border-b border-line pb-4 pl-5 text-sm leading-6 text-ink2">
+                      <li>イベントを作成</li>
+                      <li>チームを登録して招待</li>
+                      <li>チームのGitHubリポジトリを接続</li>
+                    </ol>
+                  )}
                   <p className="mb-4 text-sm leading-6 text-ink2">
                     {pickedRole === "admin"
                       ? "運営はGitHubログインが必要です。イベントの作成やリセットができるため、本人確認をしています。"
