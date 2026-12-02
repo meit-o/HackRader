@@ -43,7 +43,15 @@ const roleCards: {
  * 最初の画面。役割を選んでから、その役割の入口だけを見せる。
  * 入口をまとめて1画面に並べると初参加の人がどれを触ればいいか分からなくなるため。
  */
-export function RolePicker({ onSelect }: { onSelect: (role: OnboardingRole) => void }) {
+export function RolePicker({
+  onSelect,
+  includeOrganizer = true
+}: {
+  onSelect: (role: OnboardingRole) => void;
+  includeOrganizer?: boolean;
+}) {
+  const availableRoles = includeOrganizer ? roleCards : roleCards.filter(({ role }) => role !== "admin");
+
   return (
     <div className="space-y-3">
       <p className="text-center text-sm leading-6 text-ink2">
@@ -51,7 +59,7 @@ export function RolePicker({ onSelect }: { onSelect: (role: OnboardingRole) => v
       </p>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {roleCards.map((card) => {
+        {availableRoles.map((card) => {
           const Icon = card.icon;
           return (
             <button
