@@ -1,6 +1,6 @@
 /* Hallmark · macrostructure: two-column entry · tone: modern-minimal · anchor hue: indigo */
 .page {
-  --entry-bg: oklch(98.4% 0.006 267);
+  --entry-bg: #f2f6fc;
   --entry-surface: oklch(100% 0 0);
   --entry-ink: oklch(23% 0.034 270);
   --entry-muted: oklch(46% 0.037 270);
@@ -97,6 +97,16 @@
 
 .themeToggle svg {
   color: inherit;
+}
+
+.about.googleHeaderButton {
+  gap: 10px;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  border: 1px solid #747775;
+  color: #1f1f1f;
+  background: #fff;
+  font-weight: 500;
 }
 
 .about,
@@ -205,24 +215,190 @@
   outline-color: var(--entry-focus);
 }
 
+.organizerPage {
+  --entry-header-height: 76px;
+}
+
+.organizerPage .brand {
+  font-size: 1.5rem;
+}
+
+.organizerMain {
+  width: min(calc(100% - 2 * var(--entry-gutter)), 1200px);
+  margin-inline: auto;
+  padding-block: clamp(40px, 6vw, 88px) 80px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  margin-block-end: 28px;
+  color: var(--entry-action);
+  font-size: 0.9375rem;
+  font-weight: 650;
+  text-underline-offset: 4px;
+}
+
+.organizerLayout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(40px, 5vw, 72px);
+}
+
+.organizerIntro h1 {
+  margin: 0;
+  font-size: clamp(2rem, 3.4vw, 3rem);
+  font-weight: 750;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.organizerIntro > p {
+  margin-block: 18px 0;
+  color: var(--entry-muted);
+  font-size: 1.0625rem;
+  line-height: 1.8;
+}
+
+.steps {
+  margin: 36px 0 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: organizer-step;
+}
+
+.steps li {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  min-block-size: 90px;
+  padding-block: 22px;
+  font-size: clamp(1rem, 1.7vw, 1.25rem);
+  font-weight: 650;
+  line-height: 1.6;
+  counter-increment: organizer-step;
+}
+
+.steps li + li {
+  border-block-start: 1px solid var(--entry-line);
+}
+
+.steps li::before {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  block-size: 40px;
+  border-radius: 50%;
+  color: var(--entry-on-action);
+  background: var(--entry-action);
+  font-size: 1.125rem;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  content: counter(organizer-step);
+}
+
+.signIn {
+  min-inline-size: 0;
+  padding: clamp(24px, 3vw, 40px);
+  border: 1px solid var(--entry-field-line);
+  border-radius: 16px;
+  background: var(--entry-surface);
+}
+
+.signIn h2 {
+  margin: 0;
+  font-size: clamp(1.375rem, 2.4vw, 1.875rem);
+  font-weight: 720;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+
+.signIn > p {
+  margin-block: 18px 0;
+  color: var(--entry-muted);
+  font-size: 1rem;
+  line-height: 1.8;
+}
+
+.signInActions {
+  display: grid;
+  gap: 12px;
+  margin-block-start: 28px;
+}
+
+.providerButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-block-size: 54px;
+  padding: 12px;
+  border-radius: var(--entry-radius);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+
+.providerButton svg,
+.providerButton img {
+  flex-shrink: 0;
+}
+
+.googleButton {
+  border: 1px solid #747775;
+  color: #1f1f1f;
+  background: #fff;
+  font-weight: 500;
+}
+
+.signIn > .signInMessage {
+  color: var(--entry-ink);
+  font-size: 0.875rem;
+}
+
 @media (hover: hover) {
   .themeToggle:hover { background: var(--entry-bg); }
   .about:hover { text-decoration: underline; }
   .code:hover { background: var(--entry-bg); }
   .primary:hover:not(:active) { background: var(--entry-action-hover); }
+  .backLink:hover { text-decoration: underline; }
+  .googleButton:hover,
+  .googleHeaderButton:hover { background: #f2f2f2; }
 }
 
 @media (max-width: 520px) {
   .headerInner {
-    flex-wrap: wrap;
-    gap: 0;
-    padding-block: 8px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+    padding-block: 12px;
   }
 
   .utility {
-    width: 100%;
-    justify-content: space-between;
-    column-gap: 8px;
+    display: contents;
+  }
+
+  .utilityLinks {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    justify-content: flex-start;
+    gap: 8px 16px;
+  }
+
+  .themeToggle {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .organizerPage .headerInner {
+    display: flex;
+    flex-wrap: nowrap;
   }
 }
 
@@ -236,4 +412,19 @@
 
   .intro h1 { font-size: clamp(1.75rem, 6vw, 2.125rem); }
   .intro p { margin-block: 12px 20px; }
+
+  .organizerMain {
+    padding-block: 24px 48px;
+  }
+
+  .backLink { margin-block-end: 20px; }
+
+  .organizerLayout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+
+  .steps { margin-block-start: 20px; }
+  .steps li { min-block-size: 72px; padding-block: 16px; gap: 14px; }
+  .steps li::before { flex-basis: 34px; block-size: 34px; font-size: 1rem; }
 }

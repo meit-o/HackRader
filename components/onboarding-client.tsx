@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EventDeleteControl } from "@/components/event-delete-control";
 import { HackRadarLogo } from "@/components/hackradar-logo";
+import { OrganizerSignIn } from "@/components/organizer-sign-in";
 import { RolePicker, type OnboardingRole } from "@/components/role-picker";
 import { ScoreConfigEditor } from "@/components/score-config-editor";
 import { ShareLinkButton } from "@/components/share-link-button";
@@ -924,6 +925,16 @@ export function OnboardingClient({
     router.replace(viewer ? EVENT_PICKER_PATH : "/");
   }
 
+  if (pickedRole === "admin" && needsLogin) {
+    const authError = searchParams.get("auth_error");
+    return (
+      <OrganizerSignIn
+        googleConfigured={googleConfigured}
+        message={message || (authError ? authErrorMessages[authError] ?? "ログインに失敗しました。" : "")}
+      />
+    );
+  }
+
   return (
     <main className="relative min-h-screen bg-paper px-4 py-10 sm:px-6">
       <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
@@ -1073,17 +1084,8 @@ export function OnboardingClient({
 
               {needsLogin ? (
                 <>
-                  {pickedRole === "admin" && (
-                    <ol aria-label="開催までの流れ" className="mb-4 list-decimal space-y-1.5 border-b border-line pb-4 pl-5 text-sm leading-6 text-ink2">
-                      <li>イベントを作成</li>
-                      <li>チームを登録して招待</li>
-                      <li>チームのGitHubリポジトリを接続</li>
-                    </ol>
-                  )}
                   <p className="mb-4 text-sm leading-6 text-ink2">
-                    {pickedRole === "admin"
-                      ? "イベントを作成・管理するためにログインします。"
-                      : "参加者はGitHubログインが必要です。リポジトリの選択とWebhookの自動設定に使います。"}
+                    参加者はGitHubログインが必要です。リポジトリの選択とWebhookの自動設定に使います。
                   </p>
                   <a
                     href={`/api/auth/github?return_to=${encodeURIComponent(
@@ -1096,14 +1098,6 @@ export function OnboardingClient({
                     <Github className="size-5" />
                     GitHubでログイン
                   </a>
-                  {pickedRole === "admin" && googleConfigured && (
-                    <a
-                      href="/api/auth/google?return_to=%2F%3Frole%3Dadmin"
-                      className="mt-2 flex min-h-12 w-full items-center justify-center rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink hover:bg-paper2"
-                    >
-                      Googleでログイン
-                    </a>
-                  )}
                 </>
               ) : pickedRole === "admin" ? (
                 <>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
+import { GoogleLogo } from "@/components/google-logo";
 import { HackRadarLogo } from "@/components/hackradar-logo";
 import { ThemeToggle } from "@/components/theme-toggle";
 import styles from "./public-entry.module.css";
@@ -17,7 +18,12 @@ export function PublicEntry({ googleConfigured = false }: { googleConfigured?: b
             <nav className={styles.utilityLinks} aria-label="補助メニュー">
               <Link className={styles.about} href="/about">HackRadarとは</Link>
               <a className={styles.about} href="/api/auth/github">GitHubでログイン</a>
-              {googleConfigured && <a className={styles.about} href="/api/auth/google">Googleでログイン</a>}
+              {googleConfigured && (
+                <a className={`${styles.about} ${styles.googleHeaderButton}`} href="/api/auth/google">
+                  <GoogleLogo className="size-[18px]" />
+                  Googleでログイン
+                </a>
+              )}
             </nav>
             <ThemeToggle className={styles.themeToggle} />
           </div>

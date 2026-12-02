@@ -40,7 +40,8 @@ describe.skipIf(!auditUrl)("join-code lookup rejects SQL wildcard input", () => 
   });
 
   it("does not match '_' wildcards substituted for the real code's characters", async () => {
-    const asUnderscores = event.join_code.replace(/[0-9]/g, "_");
+    const asUnderscores = event.join_code.replace(/[A-Z0-9]/gi, "_");
+    expect(asUnderscores).not.toBe(event.join_code);
     expect(await getEventByJoinCode(asUnderscores)).toBeNull();
   });
 

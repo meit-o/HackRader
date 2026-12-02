@@ -40,12 +40,12 @@ export function ThemeToggle({ className }: { className?: string } = {}) {
       onClick={() => {
         applyTheme(nextTheme);
       }}
-      aria-label={`背景を${nextTheme === "navy" ? "ネイビー" : "白"}に切り替え`}
-      title={`背景を${nextTheme === "navy" ? "ネイビー" : "白"}に切り替え`}
+      aria-label={`背景を${nextTheme === "navy" ? "ネイビー" : "ライト"}に切り替え`}
+      title={`背景を${nextTheme === "navy" ? "ネイビー" : "ライト"}に切り替え`}
       className={className ?? "flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-line bg-surface px-2 text-muted shadow-soft transition-[box-shadow,color,transform] hover:text-ink active:translate-y-px active:shadow-pressed lg:px-2.5"}
     >
-      {isNavy ? <Moon className="size-4 text-sun" aria-hidden="true" /> : <Sun className="size-4 text-sun" aria-hidden="true" />}
-      <span className="hidden text-xs font-medium lg:inline">{isNavy ? "ネイビー" : "白"}</span>
+      {isNavy ? <Sun className="size-4 text-sun" aria-hidden="true" /> : <Moon className="size-4 text-sun" aria-hidden="true" />}
+      <span className="hidden text-xs font-medium lg:inline">{isNavy ? "ライト" : "ネイビー"}</span>
     </button>
   );
 }
