@@ -1,6 +1,8 @@
 import type { MigrationInterface, QueryRunner } from "typeorm";
 
 export class LastEventSelections1796200000000 implements MigrationInterface {
+  name = "LastEventSelections1796200000000";
+
   async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
       CREATE TABLE last_event_selections (
