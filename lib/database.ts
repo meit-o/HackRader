@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { DataSource } from "typeorm";
+import { DataSource, MigrationExecutor } from "typeorm";
 import { InitialPostgresSchema1730000000000 } from "@/database/migrations/1730000000000-InitialPostgresSchema";
 import { ManagedTeamRepositories1795000000000 } from "@/database/migrations/1795000000000-ManagedTeamRepositories";
 import { LastEventSelections1796200000000 } from "@/database/migrations/1796200000000-LastEventSelections";
@@ -41,7 +41,7 @@ export function getDataSource(): Promise<DataSource> {
         GoogleOrganizerAccounts1796300000000
       ],
       migrationsTableName: "typeorm_migrations",
-      migrationsRun: true,
+      migrationsRun: false,
       synchronize: false,
       logging: process.env.NODE_ENV === "development" && process.env.DB_LOGGING === "true",
       extra: {
@@ -51,7 +51,18 @@ export function getDataSource(): Promise<DataSource> {
         idleTimeoutMillis: 30_000
       }
     });
-    return source.initialize();
+    await source.initialize();
+    try {
+      await source.transaction(async (manager) => {
+        // The transaction lock also works with Neon's transaction-mode connection pool.
+        await manager.query("SELECT pg_advisory_xact_lock(hashtext('hackradar:migrations'))");
+        await new MigrationExecutor(source, manager.queryRunner).executePendingMigrations();
+      });
+      return source;
+    } catch (error) {
+      await source.destroy();
+      throw error;
+    }
   })().catch((error) => {
     globalThis.hackRadarDataSource = undefined;
     console.error("Database initialization failed", {

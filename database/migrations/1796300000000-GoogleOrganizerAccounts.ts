@@ -1,6 +1,8 @@
 import type { MigrationInterface, QueryRunner } from "typeorm";
 
 export class GoogleOrganizerAccounts1796300000000 implements MigrationInterface {
+  name = "GoogleOrganizerAccounts1796300000000";
+
   async up(db: QueryRunner): Promise<void> {
     await db.query(`
       CREATE TABLE google_organizer_accounts (
