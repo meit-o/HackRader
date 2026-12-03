@@ -54,6 +54,10 @@ export function getDataSource(): Promise<DataSource> {
     return source.initialize();
   })().catch((error) => {
     globalThis.hackRadarDataSource = undefined;
+    console.error("Database initialization failed", {
+      code: error?.code,
+      reason: error?.name === "QueryFailedError" ? error.driverError?.message : error?.name
+    });
     throw error;
   });
 

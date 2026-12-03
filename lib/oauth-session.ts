@@ -11,6 +11,8 @@ export async function finishLogin(origin: string, returnTo: string | undefined, 
     ? await resolveResumeSelection(identity, previous)
     : null;
   if (resume) destination.pathname = "/dashboard";
+  else if (identity.signInProvider === "google" && destination.pathname === "/" &&
+    !hasEntryIntent(Object.fromEntries(destination.searchParams))) destination.searchParams.set("role", "admin");
   destination.searchParams.set("logged_in", "1");
   const response = NextResponse.redirect(destination);
   setSessionCookie(response, resume ? { ...identity, ...resume } : identity);

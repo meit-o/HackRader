@@ -1,8 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft, Github } from "lucide-react";
 import { GoogleLogo } from "@/components/google-logo";
-import { HackRadarLogo } from "@/components/hackradar-logo";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { EntryHeader } from "@/components/entry-header";
 import styles from "./public-entry.module.css";
 
 export function OrganizerSignIn({
@@ -14,15 +13,7 @@ export function OrganizerSignIn({
 }) {
   return (
     <div className={`${styles.page} ${styles.organizerPage}`}>
-      <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <Link href="/" className={styles.brand} aria-label="HackRadar ホーム">
-            <span aria-hidden="true"><HackRadarLogo className="size-10" /></span>
-            <span>HackRadar</span>
-          </Link>
-          <ThemeToggle className={styles.themeToggle} />
-        </div>
-      </header>
+      <EntryHeader />
 
       <main className={styles.organizerMain}>
         <Link href="/" className={styles.backLink}>
@@ -51,7 +42,7 @@ export function OrganizerSignIn({
             <div className={styles.signInActions}>
               <a
                 href="/api/auth/github?return_to=%2F%3Frole%3Dadmin"
-                className={`${styles.providerButton} ${styles.primary}`}
+                className={`${styles.providerButton} ${styles.githubButton}`}
               >
                 <Github size={22} aria-hidden="true" />
                 GitHubでログイン

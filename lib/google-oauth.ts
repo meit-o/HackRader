@@ -13,9 +13,9 @@ export type GoogleFlow = {
 
 function getClient(request: Request) {
   return new OAuth2Client(
-    process.env.GOOGLE_CLIENT_ID,
-    process.env.GOOGLE_CLIENT_SECRET,
-    process.env.GOOGLE_OAUTH_CALLBACK_URL || new URL("/api/auth/google/callback", request.url).toString()
+    process.env.GOOGLE_CLIENT_ID?.trim(),
+    process.env.GOOGLE_CLIENT_SECRET?.trim(),
+    process.env.GOOGLE_OAUTH_CALLBACK_URL?.trim() || new URL("/api/auth/google/callback", request.url).toString()
   );
 }
 
@@ -57,7 +57,7 @@ export async function readGoogleProfile(request: Request, code: string, flow: Go
   const client = getClient(request);
   const { tokens } = await client.getToken({ code, codeVerifier: flow.verifier });
   if (!tokens.id_token) throw new Error("Google did not return an ID token.");
-  const ticket = await client.verifyIdToken({ idToken: tokens.id_token, audience: process.env.GOOGLE_CLIENT_ID });
+  const ticket = await client.verifyIdToken({ idToken: tokens.id_token, audience: process.env.GOOGLE_CLIENT_ID?.trim() });
   const profile = ticket.getPayload();
   if (!profile?.sub || profile.nonce !== flow.nonce) throw new Error("Invalid Google identity.");
   return { subject: profile.sub, name: profile.name?.trim() || "Googleユーザー" };
