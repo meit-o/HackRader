@@ -1576,6 +1576,9 @@ export function OnboardingClient({
                           aria-label={`${team.name}のGitHubリポジトリ`}
                           placeholder="https://github.com/owner/repository（任意）"
                         />
+                        <p className="text-xs leading-5 text-muted">
+                          GitHub Organization内の既存リポジトリのURLも入力できます。
+                        </p>
                         <div className="flex justify-end gap-2">
                           <button
                             type="button"
@@ -1657,6 +1660,13 @@ export function OnboardingClient({
                           <Trash2 className="size-4" />
                         </button>
                       </div>
+                    )}
+
+                    {!team.github_repo && editingTeamId !== team.id && (
+                      <p className="mt-3 text-xs leading-5 text-ink2">
+                        GitHub Organization内の既存リポジトリも、このチームに割り当てられます。
+                        チーム右上の鉛筆アイコンから、リポジトリのURLを入力してください。
+                      </p>
                     )}
 
                     {organizationRepository && !team.github_repo && editingTeamId !== team.id && (
