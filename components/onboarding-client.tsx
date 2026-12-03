@@ -5,13 +5,12 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EventDeleteControl } from "@/components/event-delete-control";
-import { HackRadarLogo } from "@/components/hackradar-logo";
+import { EntryHeader } from "@/components/entry-header";
 import { OrganizerSignIn } from "@/components/organizer-sign-in";
-import { RolePicker, type OnboardingRole } from "@/components/role-picker";
+import { EntryRolePicker, type OnboardingRole } from "@/components/entry-role-picker";
 import { ScoreConfigEditor } from "@/components/score-config-editor";
 import { ShareLinkButton } from "@/components/share-link-button";
 import { TeamInviteConfirmation } from "@/components/team-invite-confirmation";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { WebhookNotice, type WebhookResult } from "@/components/webhook-notice";
 import {
   ChevronDown,
@@ -38,6 +37,7 @@ import type {
 } from "@/lib/types";
 import type { JoinedEvent } from "@/lib/store";
 import { EVENT_PICKER_PATH, isEventRole } from "@/lib/entry-routing";
+import styles from "./public-entry.module.css";
 
 type Viewer = {
   login: string;
@@ -936,20 +936,14 @@ export function OnboardingClient({
   }
 
   return (
-    <main className="relative min-h-screen bg-paper px-4 py-10 sm:px-6">
-      <div className="absolute right-4 top-4 sm:right-6 sm:top-6">
-        <ThemeToggle />
-      </div>
-      <div className="mx-auto w-full max-w-md space-y-5">
-        <div className="text-center">
-          <HackRadarLogo className="mx-auto size-14" />
-          <h1 className="mt-4 text-2xl font-bold tracking-tight text-ink">HackRadar</h1>
-          <p className="mt-1.5 text-sm leading-6 text-muted">
-            GitHubにプッシュすると、チームの進み具合が自動で見える場所です。
-          </p>
+    <div className={`${styles.page} ${styles.onboardingPage}`}>
+      <EntryHeader />
+      <main className={styles.onboardingMain}>
+        <div className={styles.onboardingTitle}>
+          <h1>{pickedRole === "admin" ? canManage ? "イベントを管理" : "イベントを作成" : "イベントに参加"}</h1>
         </div>
 
-        <div className="rounded-2xl border border-line/70 bg-surface p-5 shadow-card">
+        <div className={styles.onboardingPanel}>
           {showInviteConfirm && (
             <TeamInviteConfirmation
               teamName={inviteTeamName}
@@ -1005,7 +999,7 @@ export function OnboardingClient({
 
           {pickedRole === null ? (
             <>
-              <RolePicker onSelect={setPickedRole} includeOrganizer={Boolean(viewer)} />
+              <EntryRolePicker onSelect={setPickedRole} includeOrganizer={Boolean(viewer)} />
               {!viewer && (
                 <Link href="/" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm text-ink2 hover:underline">
                   <ChevronLeft className="size-4" aria-hidden="true" />
@@ -1093,7 +1087,7 @@ export function OnboardingClient({
                         ? participantAuthReturnTo()
                         : `/?role=${pickedRole}`
                     )}`}
-                    className={primaryButtonClass}
+                    className={`${styles.providerButton} ${styles.githubButton}`}
                   >
                     <Github className="size-5" />
                     GitHubでログイン
@@ -1806,7 +1800,7 @@ export function OnboardingClient({
           </Collapsible>
         )}
 
-      </div>
+      </main>
       {eventToLeave && (
         <div
           className="fixed inset-0 z-50 grid place-items-center bg-ink/35 p-4"
@@ -1852,6 +1846,6 @@ export function OnboardingClient({
           </div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

@@ -109,6 +109,13 @@
   font-weight: 500;
 }
 
+.githubHeaderButton {
+  gap: 10px;
+  min-block-size: 44px;
+  padding-inline: 12px;
+  font-weight: 500;
+}
+
 .about,
 .primary {
   display: inline-flex;
@@ -357,9 +364,111 @@
   font-weight: 500;
 }
 
+.githubButton {
+  color: #fff;
+  background: #171717;
+}
+
+.githubButton:active {
+  background: #000;
+}
+
 .signIn > .signInMessage {
   color: var(--entry-ink);
   font-size: 0.875rem;
+}
+
+.onboardingPage {
+  --color-paper-rgb: 242 246 252;
+  --color-paper-2-rgb: 233 239 248;
+  --color-surface-rgb: 255 255 255;
+  --color-sand-rgb: 242 246 252;
+  --color-ink-rgb: 24 31 48;
+  --color-ink-2-rgb: 52 66 88;
+  --color-muted-rgb: 83 101 128;
+  --color-line-rgb: 211 222 239;
+  --color-line-strong-rgb: 146 163 186;
+  --color-pulse-rgb: 51 72 191;
+  --color-focus: var(--entry-focus);
+  --shadow-soft: none;
+  --shadow-card: none;
+  --shadow-inset: none;
+  --shadow-pressed: none;
+}
+
+:global(html[data-theme="navy"]) .onboardingPage {
+  --color-paper-rgb: 17 23 37;
+  --color-paper-2-rgb: 35 45 66;
+  --color-surface-rgb: 29 36 55;
+  --color-sand-rgb: 24 31 48;
+  --color-ink-rgb: 241 245 249;
+  --color-ink-2-rgb: 207 218 231;
+  --color-muted-rgb: 159 177 197;
+  --color-line-rgb: 59 73 96;
+  --color-line-strong-rgb: 114 134 164;
+  --color-pulse-rgb: 146 173 255;
+}
+
+.onboardingMain {
+  width: min(calc(100% - 2 * var(--entry-gutter)), 720px);
+  margin-inline: auto;
+  padding-block: clamp(32px, 5vw, 64px);
+}
+
+.onboardingMain > * + * {
+  margin-block-start: 24px;
+}
+
+.onboardingTitle h1 {
+  margin: 0;
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+
+.onboardingPanel {
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--entry-line);
+  border-radius: 12px;
+  background: var(--entry-surface);
+}
+
+.roleChoice {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  padding-block: 20px;
+  color: var(--entry-ink);
+  text-align: start;
+}
+
+.roleChoice + .roleChoice {
+  border-block-start: 1px solid var(--entry-line);
+}
+
+.roleChoice > span {
+  flex: 1;
+  min-width: 0;
+}
+
+.roleChoice strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 650;
+}
+
+.roleChoice span span {
+  display: block;
+  margin-block-start: 4px;
+  color: var(--entry-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+.roleChoice > svg {
+  flex-shrink: 0;
+  color: var(--entry-action);
 }
 
 @media (hover: hover) {
@@ -370,6 +479,8 @@
   .backLink:hover { text-decoration: underline; }
   .googleButton:hover,
   .googleHeaderButton:hover { background: #f2f2f2; }
+  .githubButton:hover:not(:active) { background: #303030; }
+  .roleChoice:hover strong { text-decoration: underline; text-underline-offset: 4px; }
 }
 
 @media (max-width: 520px) {

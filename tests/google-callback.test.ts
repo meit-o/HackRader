@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
   cookies: new Map<string, { value: string }>(),
@@ -39,6 +39,8 @@ beforeEach(() => {
   mocks.finishLogin.mockImplementation(async () => NextResponse.redirect(`${origin}/?role=admin`));
 });
 
+afterEach(() => vi.restoreAllMocks());
+
 it("rejects a mismatched state before exchanging the code", async () => {
   const response = await callback("unexpected");
   expect(response.headers.get("location")).toContain("auth_error=state_mismatch");
@@ -65,4 +67,27 @@ it("links only to the GitHub session that started the flow", async () => {
   mocks.parseIdentity.mockReturnValue(owner);
   await callback("expected");
   expect(mocks.identityFromGoogle).toHaveBeenCalledWith(profile, owner);
+});
+
+it("records the provider failure code without token response details", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  mocks.readGoogleProfile.mockRejectedValue({ response: { status: 401, data: {
+    error: "invalid_client", error_description: "sensitive provider details"
+  } } });
+  const response = await callback("expected");
+  expect(response.headers.get("location")).toContain("auth_error=google_failed");
+  expect(log).toHaveBeenCalledWith("Google sign-in failed", {
+    stage: "provider", code: "invalid_client", status: 401
+  });
+  expect(mocks.identityFromGoogle).not.toHaveBeenCalled();
+});
+
+it("identifies storage failures without logging the account profile", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  mocks.identityFromGoogle.mockRejectedValue({ code: "42P01", detail: profile });
+  const response = await callback("expected");
+  expect(response.headers.get("location")).toContain("auth_error=google_failed");
+  expect(log).toHaveBeenCalledWith("Google sign-in failed", {
+    stage: "account", code: "42P01", status: undefined
+  });
 });

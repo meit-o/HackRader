@@ -31,6 +31,7 @@ export default async function Page({
   if (!hasEntryIntent(params)) {
     if (identity?.eventId) redirect("/dashboard");
     if (!identity) return <PublicEntry googleConfigured={googleConfigured} />;
+    if (identity.signInProvider === "google") redirect("/?role=admin");
   }
 
   const [invites, state, hackEvent, ownedEvents, joinedEvents] = await Promise.all([
