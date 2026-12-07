@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getAccountKey } from "@/lib/account-key";
 import { setEventSession } from "@/lib/event-session";
 import { getCurrentIdentity } from "@/lib/session";
+import { createJudgeInviteCode } from "@/lib/judge-invite";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
 import { createEvent } from "@/lib/store";
 
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
       startsAt: body.startsAt,
       endsAt: body.endsAt
     });
-    const response = NextResponse.json({ event: { ...event, mentor_invite_code: createMentorInviteCode(event) } });
+    const response = NextResponse.json({ event: { ...event, mentor_invite_code: createMentorInviteCode(event), judge_invite_code: createJudgeInviteCode(event) } });
     await setEventSession(response, identity, { role: "admin", eventId: event.id });
     return response;
   } catch (error) {

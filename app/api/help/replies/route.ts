@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
+import { isOpenDemo } from "@/lib/demo-access";
 import { apiFailure } from "@/lib/api-error";
-import { isDemoModeEnabled } from "@/lib/env";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
 import { getCurrentIdentity } from "@/lib/session";
 import { createHelpReply, getHelpPostById } from "@/lib/store";
 import { notifyEventStateChanged } from "@/lib/realtime";
@@ -19,14 +18,14 @@ export async function POST(request: Request) {
     );
   }
 
-  if ((isGitHubAuthConfigured() || !isDemoModeEnabled()) && !identity) {
+  if (!isOpenDemo() && !identity) {
     return NextResponse.json(
       { error: "GitHubでログインしてから回答してください。" },
       { status: 401 }
     );
   }
 
-  if (isGitHubAuthConfigured() && identity && !identity.eventId) {
+  if (!isOpenDemo() && identity && !identity.eventId) {
     return NextResponse.json({ error: "イベントを選択してください。" }, { status: 400 });
   }
 

@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
+import { assertRepoClaimAllowed } from "@/lib/github-repo-access";
 import { setEventSession } from "@/lib/event-session";
 import { ensureRepoWebhook, type WebhookSetupResult } from "@/lib/github-webhook-setup";
+import { guardCodeAttempts } from "@/lib/rate-limit";
 import { getCurrentIdentity } from "@/lib/session";
 import {
   getEventByJoinCode,
@@ -23,7 +25,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if (isGitHubAuthConfigured() && (!identity || identity.signInProvider === "google")) {
+  if (!isOpenDemo() && (!identity || identity.signInProvider === "google")) {
     return NextResponse.json(
       { error: "GitHubでログインしてからチームに参加してください。" },
       { status: 401 }
@@ -49,6 +51,9 @@ export async function POST(request: Request) {
     );
   }
 
+  const guard = await guardCodeAttempts({ request, scope: "team-join", account: identity?.login });
+  if (guard.blocked) return guard.blocked;
+
   const event = await getEventByJoinCode(body.eventCode);
   const roomCode = body.joinCode.trim().toUpperCase();
   const eventCode = body.eventCode?.trim().toUpperCase() ?? "";
@@ -56,6 +61,7 @@ export async function POST(request: Request) {
   // 招待コードでイベントを特定する。将来ハッカソンを複数動かしたときに、
   // 部屋番号だけでは別イベントの部屋に入れてしまうため、ここで先に絞る。
   if (body.eventCode?.trim() && !event) {
+    await guard.recordFailure();
     return NextResponse.json(
       { error: "イベント参加コードが違います。主催者から配られたコードを確認してください。" },
       { status: 403 }
@@ -98,6 +104,10 @@ export async function POST(request: Request) {
       try {
         const currentTeam = await getTeamById(session.teamId);
         if (!currentTeam?.github_repo_managed) {
+          await assertRepoClaimAllowed({
+            githubRepo: body.githubRepo,
+            accessToken: identity?.accessToken
+          });
           const team = await setTeamRepo({ teamId: session.teamId, githubRepo: body.githubRepo });
           if (!team.github_repo) throw new Error("リポジトリを設定できませんでした。");
           webhook = await ensureRepoWebhook({
@@ -125,6 +135,7 @@ export async function POST(request: Request) {
     }
     return response;
   } catch (error) {
+    await guard.recordFailure();
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "チームに参加できませんでした。" },
       { status: 400 }

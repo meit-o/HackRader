@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
+import { isOpenDemo } from "@/lib/demo-access";
 import { apiFailure } from "@/lib/api-error";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
 import { getCurrentIdentity } from "@/lib/session";
 import { acceptHelpReply, getHelpPostById } from "@/lib/store";
 import { notifyEventStateChanged } from "@/lib/realtime";
@@ -30,13 +30,13 @@ export async function POST(request: Request) {
     );
   }
 
-  if (isGitHubAuthConfigured() && !identity) {
+  if (!isOpenDemo() && !identity) {
     return NextResponse.json(
       { error: "GitHubでログインしてください。" },
       { status: 401 }
     );
   }
-  if (isGitHubAuthConfigured() && identity && !identity.eventId) {
+  if (!isOpenDemo() && identity && !identity.eventId) {
     return NextResponse.json({ error: "イベントを選択してください。" }, { status: 400 });
   }
 
@@ -47,7 +47,7 @@ export async function POST(request: Request) {
   }
 
   // 採用できるのは質問者本人と運営のみ。
-  if (isGitHubAuthConfigured()) {
+  if (!isOpenDemo()) {
     // 質問者が離席したまま解決した質問を、運営が閉じられるようにしておく。
     const isAuthor = post.author_github?.toLowerCase() === identity?.login.toLowerCase();
     if (!isAuthor && identity?.role !== "admin") {

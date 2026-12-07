@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
-import { isDemoModeEnabled } from "@/lib/env";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
 import { getCurrentIdentity } from "@/lib/session";
 import { createChatMessage, getTeamById, isTeamMember } from "@/lib/store";
 import type { ChatChannel, ChatMessage } from "@/lib/types";
@@ -19,7 +18,7 @@ export async function POST(request: Request) {
     );
   }
 
-  if ((isGitHubAuthConfigured() || !isDemoModeEnabled()) && !identity) {
+  if (!isOpenDemo() && !identity) {
     return NextResponse.json(
       { error: "GitHubでログインしてから運営に相談してください。" },
       { status: 401 }

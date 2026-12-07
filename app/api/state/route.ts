@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
 import { getCurrentIdentity } from "@/lib/session";
 import { getHackVerseState } from "@/lib/store";
 
@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET(request: Request) {
   const identity = await getCurrentIdentity();
-  if (isGitHubAuthConfigured() && (!identity || !identity.eventId)) {
+  if (!isOpenDemo() && (!identity || !identity.eventId)) {
     return NextResponse.json(
       { error: identity ? "イベントを選択してください。" : "GitHubでログインしてください。" },
       { status: identity ? 400 : 401 }

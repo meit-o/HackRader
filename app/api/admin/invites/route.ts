@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
+import { assertRepoClaimAllowed } from "@/lib/github-repo-access";
+
 import { getCurrentIdentity } from "@/lib/session";
 import { getActiveEventOwner } from "@/lib/event-access";
 import {
@@ -14,7 +16,7 @@ export const dynamic = "force-dynamic";
 async function requireAdmin() {
   const identity = await getCurrentIdentity();
 
-  if (!isGitHubAuthConfigured()) return null;
+  if (isOpenDemo()) return null;
   if (!identity) {
     return NextResponse.json(
       { error: "GitHubでログインしてください。" },
@@ -73,6 +75,13 @@ export async function POST(request: Request) {
         return NextResponse.json({ error: "このイベントのチームではありません。" }, { status: 403 });
       }
     }
+    if (!body.teamId) {
+      await assertRepoClaimAllowed({
+        githubRepo: body.githubRepo as string,
+        accessToken: identity?.accessToken,
+        isEventAdmin: true
+      });
+    }
     const invitedBy = identity?.displayName ?? body.invitedBy ?? "HackRadar 運営";
     const invite = body.teamId
       ? await createTeamInviteForTeam({ teamId: body.teamId, invitedBy })
@@ -87,7 +96,7 @@ export async function POST(request: Request) {
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "招待コードの作成に失敗しました。" },
-      { status: 500 }
+      { status: 400 }
     );
   }
 }

@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 /**
  * リポジトリのルート設定ファイルから、審査時に役立つ技術スタックを推定する。
  * 依存関係を全て表示すると読みづらいため、代表的なフレームワークと基盤だけを返す。
@@ -220,6 +222,10 @@ function unavailable(repo: string, detail: string): RepoTechStack {
  * GitHub APIで言語構成とルートの依存定義を読む。
  * 公開リポジトリならトークン無しで動き、非公開リポジトリは閲覧権限のあるトークンが必要。
  */
+function viewerCacheScope(accessToken?: string): string {
+  return accessToken ? createHash("sha256").update(accessToken).digest("hex").slice(0, 16) : "anonymous";
+}
+
 export async function inspectGitHubRepoTechStack(
   repoInput: string,
   accessToken?: string,
@@ -228,7 +234,10 @@ export async function inspectGitHubRepoTechStack(
   const repo = repoInput.trim();
   if (!validRepositoryName(repo)) return unavailable(repo, "リポジトリ名の形式が正しくありません。");
 
-  const cached = readyCache.get(repo.toLowerCase());
+  // 閲覧者ごとにキャッシュを分ける。非公開リポジトリを読める人の結果を、
+  // 読めない人へ使い回さないため。
+  const cacheKey = `${repo.toLowerCase()}:${viewerCacheScope(accessToken)}`;
+  const cached = readyCache.get(cacheKey);
   if (!options.forceRefresh && cached && cached.expiresAt > Date.now()) return cached.value;
 
   try {
@@ -271,7 +280,7 @@ export async function inspectGitHubRepoTechStack(
       scannedAt: new Date().toISOString(),
       status: "ready"
     };
-    readyCache.set(repo.toLowerCase(), { expiresAt: Date.now() + CACHE_DURATION_MS, value });
+    readyCache.set(cacheKey, { expiresAt: Date.now() + CACHE_DURATION_MS, value });
     return value;
   } catch {
     return unavailable(repo, "GitHubとの通信に失敗しました。時間をおいて再読み込みしてください。");

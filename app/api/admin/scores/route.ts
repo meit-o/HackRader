@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
 import { getCurrentIdentity } from "@/lib/session";
 import { getActiveEventOwner } from "@/lib/event-access";
 import { getScoreConfig, saveScoreConfig } from "@/lib/store";
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
 async function requireAdmin() {
   const identity = await getCurrentIdentity();
 
-  if (!isGitHubAuthConfigured()) return null; // ローカルデモは素通し
+  if (isOpenDemo()) return null; // ローカルデモは素通し
 
   if (!identity) {
     return NextResponse.json({ error: "GitHubでログインしてください。" }, { status: 401 });

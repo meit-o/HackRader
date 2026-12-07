@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomUUID } from "node:crypto";
 import { setEventSession } from "@/lib/event-session";
 import { setSessionCookie } from "@/lib/session-cookie";
+import { guardCodeAttempts } from "@/lib/rate-limit";
 import { getCurrentIdentity } from "@/lib/session";
 import { joinMentorByCode } from "@/lib/store";
 import { getMentorJoinErrorMessage } from "@/lib/mentor-errors";
@@ -20,8 +21,9 @@ export async function POST(request: Request) {
     specialty?: string;
   };
 
-  const displayName = body.displayName?.trim() || identity?.displayName;
-  const specialty = body.specialty?.trim();
+  // ログイン済みなら表示名は本人情報で固定する。自己申告の名前で他人を名乗らせない。
+  const displayName = (identity?.displayName || body.displayName?.trim() || "").slice(0, 60);
+  const specialty = body.specialty?.trim().slice(0, 120);
 
   if (!displayName || !specialty || !body.code?.trim()) {
     return NextResponse.json(
@@ -29,6 +31,9 @@ export async function POST(request: Request) {
       { status: 400 }
     );
   }
+
+  const guard = await guardCodeAttempts({ request, scope: "mentor-join", account: identity?.login });
+  if (guard.blocked) return guard.blocked;
 
   try {
     const session = await joinMentorByCode({
@@ -57,6 +62,7 @@ export async function POST(request: Request) {
 
     return response;
   } catch (error) {
+    await guard.recordFailure();
     console.error("[mentor-join] failed", error);
     return NextResponse.json(
       { error: getMentorJoinErrorMessage(error) },

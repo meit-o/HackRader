@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import { isDemoModeEnabled } from "@/lib/env";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
-import { getCurrentIdentity } from "@/lib/session";
-import { recordActivity } from "@/lib/store";
+import { isOpenDemo } from "@/lib/demo-access";
+import { getActiveEventOwner } from "@/lib/event-access";
+import { getTeamById, recordActivity } from "@/lib/store";
 import type { ActivityType } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -38,8 +38,10 @@ export async function POST(request: Request) {
     );
   }
 
-  const identity = await getCurrentIdentity();
-  if (isGitHubAuthConfigured() && identity?.role !== "admin") {
+  // ログイン設定のある環境では、開いているイベントの主催者だけが使える。
+  // 以前は役割が admin なら別イベントのチームにも得点を付けられた。
+  const access = isOpenDemo() ? null : await getActiveEventOwner();
+  if (!isOpenDemo() && !access) {
     return NextResponse.json(
       { error: "デモイベントを実行できるのは運営だけです。" },
       { status: 403 }
@@ -56,6 +58,16 @@ export async function POST(request: Request) {
       { error: "Unsupported demo event type." },
       { status: 400 }
     );
+  }
+
+  if (access) {
+    const team = body.teamId ? await getTeamById(body.teamId) : null;
+    if (!team || team.event_id !== access.event.id) {
+      return NextResponse.json(
+        { error: "現在開いているイベントのチームを指定してください。" },
+        { status: 403 }
+      );
+    }
   }
 
   const activity = await recordActivity({
