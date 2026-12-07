@@ -5,10 +5,10 @@ import { isSameOriginRequest } from "@/lib/request-origin";
 import {
   authorizeOrganizationRepositoryCreation,
   createOrganizationRepository,
-  organizationNamePattern,
   OrganizationRepositoryError,
   repositoryNamePattern
 } from "@/lib/github-organization";
+import { normalizeGitHubOrganization } from "@/lib/github-organization-input";
 import { ensureRepoWebhookWithToken } from "@/lib/github-webhook-setup";
 import { notifyEventStateChanged } from "@/lib/realtime";
 import { getTeamById } from "@/lib/store";
@@ -28,10 +28,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const body = await request.json().catch(() => null) as { organization?: unknown; name?: unknown } | null;
-  const organization = typeof body?.organization === "string" ? body.organization.trim() : "";
+  let organization: string;
+  try {
+    organization = normalizeGitHubOrganization(typeof body?.organization === "string" ? body.organization : "");
+  } catch (error) {
+    return NextResponse.json({ error: (error as Error).message }, { status: 400 });
+  }
   const name = typeof body?.name === "string" ? body.name.trim() : "";
-  if (!organizationNamePattern.test(organization) || !repositoryNamePattern.test(name) || /\.git$/i.test(name)) {
-    return NextResponse.json({ error: "Organization名とリポジトリ名を確認してください。" }, { status: 400 });
+  if (!repositoryNamePattern.test(name) || /\.git$/i.test(name)) {
+    return NextResponse.json({ error: "リポジトリ名を確認してください。" }, { status: 400 });
   }
 
   const { id } = await params;
