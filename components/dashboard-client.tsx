@@ -15,8 +15,6 @@ import { EventDeleteControl } from "@/components/event-delete-control";
 import { HelpBoard } from "@/components/help-board";
 import { HelpComposer } from "@/components/help-composer";
 import { MyTeamCard } from "@/components/my-team-card";
-import { OrganizerSummary } from "@/components/organizer-summary";
-import { OrganizerTeamTable } from "@/components/organizer-team-table";
 import { RankingPanel } from "@/components/ranking-panel";
 import { StaffChat } from "@/components/staff-chat";
 import { RealtimeStatusBadge } from "@/components/realtime-status-badge";
@@ -24,7 +22,6 @@ import { TeamRepoSetup } from "@/components/team-repo-setup";
 import { TechStackPanel } from "@/components/tech-stack-panel";
 import { WakaTimePanel } from "@/components/wakatime-panel";
 import { useHackVerseState } from "@/components/use-hackverse-state";
-import { buildOrganizerTeamRows } from "@/lib/organizer-view";
 import type { HackEvent, HackVerseState, UserRole } from "@/lib/types";
 
 type ViewMode = "dashboard" | "help" | "announcements";
@@ -115,13 +112,6 @@ export function DashboardClient({
   const myRank = myTeam ? state.teams.findIndex((team) => team.id === myTeam.id) + 1 : 0;
   const myLatestActivity =
     state.activities.find((activity) => activity.team_id === myTeamId) ?? null;
-
-  // 運営ビュー専用の集計。参加者向けのランキングとは別に、
-  // 「止まっているチーム」を見つけるための行データを state から導出する。
-  const organizerRows = useMemo(
-    () => (isAdmin ? buildOrganizerTeamRows(state) : []),
-    [isAdmin, state]
-  );
 
   // 表示のコミット数はWebhookの配信回数ではなく、GitHub上のユニークなSHAで補正する。
   // 1画面表示につき一度だけ実行し、通常のポーリングでGitHub APIを叩き続けない。
@@ -257,18 +247,8 @@ export function DashboardClient({
       )}
       {isAdmin && event && <EventDeleteControl event={event} />}
 
-      {isAdmin ? (
-        <>
-          {/* 運営の主役はランキングではなく、状況サマリーとチーム状況テーブル。 */}
-          <OrganizerSummary state={state} rows={organizerRows} />
-          <OrganizerTeamTable rows={organizerRows} />
-        </>
-      ) : (
-        <>
-          {/* 最初に他チームとの現在地を示し、その後に自チームの詳細を見る。 */}
-          <EventLeaderboard teams={state.teams} myTeamId={myTeamId} />
-        </>
-      )}
+      {/* 最初に他チームとの現在地を示し、その後に自チームの詳細を見る。 */}
+      <EventLeaderboard teams={state.teams} myTeamId={myTeamId} />
 
       {/* 参加者には自チームのみ、支援・評価する役割には全チームを上部に出す。 */}
       {(canViewAllTechStacks || myTeam) && (
@@ -306,24 +286,17 @@ export function DashboardClient({
 
       {isAdmin && <AdminRepoStatus teams={state.teams} />}
 
-      {/* 運営はチーム状況テーブルが進み具合の主役になるため、スコアバーの一覧は出さない。 */}
-      {!isAdmin && (
-        <DevelopmentOverview
-          teams={state.teams}
-          activities={state.activities}
-          myTeamId={isStaff || isJudge ? null : myTeamId}
-          members={state.members}
-        />
-      )}
+      <DevelopmentOverview
+        teams={state.teams}
+        activities={state.activities}
+        myTeamId={isStaff || isJudge ? null : myTeamId}
+        members={state.members}
+      />
 
-      {isAdmin ? (
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
         <ActivityFeed activities={state.activities} highlightId={lastActivityId} />
-      ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(18rem,0.65fr)]">
-          <ActivityFeed activities={state.activities} highlightId={lastActivityId} />
-          <RankingPanel teams={state.teams} myTeamId={myTeamId} />
-        </div>
-      )}
+        <RankingPanel teams={state.teams} myTeamId={myTeamId} />
+      </div>
 
       {/* 合計だけだと、一人が全部やったチームと分担したチームが同じに見える。 */}
       <ContributorPanel
