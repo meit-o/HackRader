@@ -37,6 +37,7 @@ import type {
 } from "@/lib/types";
 import type { JoinedEvent } from "@/lib/store";
 import { EVENT_PICKER_PATH, isEventRole } from "@/lib/entry-routing";
+import { normalizeGitHubOrganization } from "@/lib/github-organization-input";
 import styles from "./public-entry.module.css";
 
 type Viewer = {
@@ -622,7 +623,7 @@ export function OnboardingClient({
       }
       const options = payload.organizations;
       setOrganizationOptions(options);
-      setOrganizationName((current) => options.includes(current) ? current : options.length === 1 ? options[0] : "");
+      setOrganizationName((current) => current.trim() ? current : options.length === 1 ? options[0] : "");
       setOrganizationInstallUrl(payload.installUrl ?? organizationRepository?.installUrl ?? null);
       setOrganizationOptionsState("ready");
     } catch (error) {
@@ -633,7 +634,14 @@ export function OnboardingClient({
 
   async function createTeamRepository(event: FormEvent<HTMLFormElement>, teamId: string) {
     event.preventDefault();
-    if (isBusy || organizationOptionsState === "loading") return;
+    if (isBusy) return;
+    let organization: string;
+    try {
+      organization = normalizeGitHubOrganization(organizationName);
+    } catch (error) {
+      setRepositoryError((error as Error).message);
+      return;
+    }
     setIsBusy(true);
     setRepositoryError("");
 
@@ -641,7 +649,7 @@ export function OnboardingClient({
       const response = await fetch(`/api/admin/teams/${encodeURIComponent(teamId)}/organization-repository`, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ organization: organizationName, name: repositoryName })
+        body: JSON.stringify({ organization, name: repositoryName })
       });
       const payload = await response.json().catch(() => ({})) as {
         team?: Team;
@@ -1692,24 +1700,23 @@ export function OnboardingClient({
                             </a>
                           )}
                           <div className="grid gap-2 sm:grid-cols-2">
-                            <Field label="Organization名">
-                              {organizationOptionsState === "ready" ? (
-                                <select value={organizationName} onChange={(event) => setOrganizationName(event.target.value)}
-                                  className={inputClass} disabled={isBusy || organizationOptions.length === 0} required>
-                                  <option value="">{organizationOptions.length === 0 ? "連携済みOrganizationがありません" : "Organizationを選択"}</option>
-                                  {organizationOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-                                </select>
-                              ) : (
-                                <input value={organizationName} onChange={(event) => setOrganizationName(event.target.value)}
-                                  className={inputClass} placeholder={organizationOptionsState === "loading" ? "連携先を確認中…" : "GitHubのOrganization名"}
-                                  maxLength={39} autoCapitalize="none" spellCheck={false} disabled={isBusy || organizationOptionsState === "loading"} required />
-                              )}
+                            <Field label="Organization名またはURL">
+                              <input value={organizationName} onChange={(event) => setOrganizationName(event.target.value)}
+                                list={`organization-targets-${team.id}`} aria-describedby={`organization-hint-${team.id}`}
+                                className={inputClass} placeholder="https://github.com/58hackathon"
+                                autoComplete="off" autoCapitalize="none" spellCheck={false} disabled={isBusy} required />
+                              <datalist id={`organization-targets-${team.id}`}>
+                                {organizationOptions.map((name) => <option key={name} value={name} />)}
+                              </datalist>
                             </Field>
                             <Field label="リポジトリ名">
                               <input value={repositoryName} onChange={(event) => setRepositoryName(event.target.value)}
                                 className={inputClass} placeholder="team-alpha" maxLength={100} autoCapitalize="none" spellCheck={false} disabled={isBusy} required />
                             </Field>
                           </div>
+                          <p id={`organization-hint-${team.id}`} className="text-xs leading-5 text-muted">
+                            連携済みOrganizationを候補から選ぶか、名前・URLを入力してください。GitHub AppのインストールとOrganizationのオーナー権限が必要です。
+                          </p>
                           {organizationOptionsState === "loading" && <p role="status" className="text-xs text-muted">利用できるOrganizationを確認しています…</p>}
                           {organizationOptionsState === "ready" && organizationOptions.length === 0 && (
                             <p role="status" className="text-xs leading-5 text-ink2">GitHub AppをインストールしたOrganizationのオーナーとしてログインし、一覧を再読み込みしてください。</p>
@@ -1719,7 +1726,7 @@ export function OnboardingClient({
                             className="text-xs font-medium text-pulse underline underline-offset-2 disabled:opacity-40">連携先の一覧を再読み込み</button>
                           {repositoryError && <p role="alert" className="text-xs leading-5 text-hot">{repositoryError}</p>}
                           <div className="flex flex-col gap-2 sm:flex-row-reverse">
-                            <button type="submit" disabled={isBusy || organizationOptionsState === "loading" || (organizationOptionsState === "ready" && !organizationName)} className={`${primaryButtonClass} sm:w-auto`}>
+                            <button type="submit" disabled={isBusy || !organizationName.trim() || !repositoryName.trim()} className={`${primaryButtonClass} sm:w-auto`}>
                               {isBusy ? "作成中…" : "非公開リポジトリを作成"}
                             </button>
                             <button type="button" disabled={isBusy} onClick={() => setRepositoryTeamId(null)}

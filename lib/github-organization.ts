@@ -1,6 +1,7 @@
 import { sign } from "node:crypto";
+import { organizationNamePattern } from "@/lib/github-organization-input";
 
-export const organizationNamePattern = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
+export { organizationNamePattern } from "@/lib/github-organization-input";
 export const repositoryNamePattern = /^[A-Za-z0-9_-][A-Za-z0-9._-]{0,99}$/;
 
 export class OrganizationRepositoryError extends Error {
