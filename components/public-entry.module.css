@@ -539,3 +539,107 @@
   .steps li { min-block-size: 72px; padding-block: 16px; gap: 14px; }
   .steps li::before { flex-basis: 34px; block-size: 34px; font-size: 1rem; }
 }
+
+/* Landing hero (2026-12 改修): 左コピー + 右ダッシュボードデモ */
+.main {
+  width: min(calc(100% - 2 * var(--entry-gutter)), 1120px);
+  margin-inline: auto;
+  padding-block: clamp(40px, 6vw, 88px) clamp(48px, 7vw, 96px);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  align-items: center;
+  gap: clamp(36px, 5vw, 72px);
+}
+
+.ctaRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 46px;
+  padding: 0 18px;
+  border: 1px solid var(--entry-field-line);
+  border-radius: var(--entry-radius);
+  color: var(--entry-ink);
+  background: var(--entry-surface);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.demo {
+  min-inline-size: 0;
+  scroll-margin-block-start: calc(var(--entry-header-height) + 16px);
+}
+
+.demoNote {
+  margin: 10px 2px 0;
+  color: var(--entry-muted);
+  font-size: 0.8125rem;
+  text-align: end;
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(20px, 3vw, 40px);
+  margin-block-start: clamp(48px, 7vw, 88px);
+  padding-block-start: clamp(32px, 4vw, 48px);
+  border-block-start: 1px solid var(--entry-line);
+}
+
+.feature h2 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+  line-height: 1.5;
+}
+
+.feature p {
+  margin: 8px 0 0;
+  color: var(--entry-muted);
+  font-size: 0.875rem;
+  line-height: 1.8;
+}
+
+.main .join {
+  max-inline-size: 560px;
+  margin-block-start: clamp(40px, 6vw, 72px);
+}
+
+.joinLead {
+  margin: -12px 0 20px;
+  color: var(--entry-muted);
+  font-size: 0.875rem;
+  line-height: 1.7;
+}
+
+@media (hover: hover) {
+  .secondary:hover { background: var(--entry-bg); }
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+
+  .features {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+
+  .main .join {
+    max-inline-size: none;
+  }
+}

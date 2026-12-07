@@ -1,0 +1,333 @@
+/* Landing dashboard mock · tone: modern-minimal · anchor hue: indigo (public-entry と同じ変数系) */
+.window {
+  --demo-surface: oklch(100% 0 0);
+  --demo-panel: oklch(100% 0 0);
+  --demo-bg: oklch(97.5% 0.006 270);
+  --demo-ink: oklch(23% 0.034 270);
+  --demo-muted: oklch(46% 0.037 270);
+  --demo-line: oklch(89% 0.018 270);
+  --demo-action: oklch(47% 0.187 268);
+  --demo-danger: oklch(52% 0.19 22);
+  --demo-danger-bg: oklch(95% 0.03 22);
+  --demo-warn: oklch(55% 0.13 70);
+  --demo-warn-bg: oklch(95% 0.04 80);
+  --demo-info: oklch(47% 0.187 268);
+  --demo-info-bg: oklch(94% 0.03 268);
+
+  overflow: hidden;
+  border: 1px solid var(--demo-line);
+  border-radius: 14px;
+  background: var(--demo-bg);
+  box-shadow: 0 18px 44px -22px oklch(23% 0.034 270 / 0.28);
+  color: var(--demo-ink);
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: start;
+}
+
+:global(html[data-theme="navy"]) .window {
+  --demo-surface: oklch(26% 0.038 267);
+  --demo-panel: oklch(26% 0.038 267);
+  --demo-bg: oklch(23% 0.032 267);
+  --demo-ink: oklch(96% 0.012 267);
+  --demo-muted: oklch(81% 0.035 270);
+  --demo-line: oklch(37% 0.044 270);
+  --demo-action: oklch(76% 0.13 268);
+  --demo-danger: oklch(78% 0.11 22);
+  --demo-danger-bg: oklch(32% 0.07 22);
+  --demo-warn: oklch(82% 0.1 80);
+  --demo-warn-bg: oklch(33% 0.06 80);
+  --demo-info: oklch(76% 0.13 268);
+  --demo-info-bg: oklch(33% 0.07 268);
+
+  box-shadow: 0 18px 44px -22px rgb(0 0 0 / 0.55);
+}
+
+.titlebar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-block-end: 1px solid var(--demo-line);
+  background: var(--demo-surface);
+}
+
+.dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.dots span {
+  inline-size: 8px;
+  block-size: 8px;
+  border-radius: 50%;
+  background: var(--demo-line);
+}
+
+.titlebarText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--demo-muted);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--demo-danger);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.liveDot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--demo-danger);
+}
+
+.body {
+  padding: 14px;
+}
+
+.eventName {
+  margin: 0 0 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin-block-end: 10px;
+}
+
+.kpi {
+  padding: 8px 10px;
+  border: 1px solid var(--demo-line);
+  border-radius: 9px;
+  background: var(--demo-panel);
+}
+
+.kpiLabel {
+  display: block;
+  color: var(--demo-muted);
+  font-size: 10px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.kpiValue {
+  display: block;
+  margin-block-start: 1px;
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpiAlert {
+  color: var(--demo-danger);
+}
+
+.kpiUnit {
+  margin-inline-start: 2px;
+  color: var(--demo-muted);
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.column {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+}
+
+.panel {
+  padding: 10px 12px;
+  border: 1px solid var(--demo-line);
+  border-radius: 9px;
+  background: var(--demo-panel);
+}
+
+.panelTitle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 8px;
+  color: var(--demo-ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.panelTitle svg {
+  color: var(--demo-muted);
+  flex-shrink: 0;
+}
+
+.bars {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr) 22px;
+  align-items: center;
+  gap: 8px;
+}
+
+.barName {
+  overflow: hidden;
+  color: var(--demo-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.barTrack {
+  display: block;
+  block-size: 7px;
+  border-radius: 999px;
+  background: var(--demo-line);
+  overflow: hidden;
+}
+
+.barFill {
+  display: block;
+  block-size: 100%;
+  border-radius: 999px;
+  background: var(--demo-action);
+}
+
+.barFillLow {
+  background: var(--demo-warn);
+}
+
+.barValue {
+  color: var(--demo-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.listRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 5px;
+  min-width: 0;
+}
+
+.listRow + .listRow {
+  border-block-start: 1px solid var(--demo-line);
+}
+
+.listIcon {
+  flex-shrink: 0;
+  color: var(--demo-muted);
+}
+
+.listText {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.teamName {
+  display: block;
+  overflow: hidden;
+  font-weight: 650;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.teamDetail {
+  display: block;
+  overflow: hidden;
+  color: var(--demo-muted);
+  font-size: 10px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.listTime {
+  flex-shrink: 0;
+  color: var(--demo-muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.chip {
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chip_danger {
+  color: var(--demo-danger);
+  background: var(--demo-danger-bg);
+}
+
+.chip_warn {
+  color: var(--demo-warn);
+  background: var(--demo-warn-bg);
+}
+
+.chip_info {
+  color: var(--demo-info);
+  background: var(--demo-info-bg);
+}
+
+.feedDot {
+  flex-shrink: 0;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline: 3px;
+  border-radius: 50%;
+  background: var(--demo-action);
+}
+
+@media (max-width: 480px) {
+  .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
