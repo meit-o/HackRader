@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
+import { assertRepoClaimAllowed } from "@/lib/github-repo-access";
+import { normalizeGitHubRepo } from "@/lib/github-repo";
 import { getCurrentIdentity } from "@/lib/session";
 import { getActiveEventOwner } from "@/lib/event-access";
 import { deleteTeam, getTeamById, moveTeamMember, removeTeamMember, updateTeam } from "@/lib/store";
@@ -9,7 +11,7 @@ export const dynamic = "force-dynamic";
 async function requireAdmin() {
   const identity = await getCurrentIdentity();
 
-  if (!isGitHubAuthConfigured()) return null;
+  if (isOpenDemo()) return null;
   if (!identity) {
     return NextResponse.json({ error: "GitHubでログインしてください。" }, { status: 401 });
   }
@@ -62,12 +64,21 @@ export async function PATCH(
       return NextResponse.json({ ok: true });
     }
 
-    const team = await updateTeam({
+    // リポジトリを変えるときだけ権限を確かめる。名前だけの変更では再確認しない。
+    const nextRepo = body.githubRepo?.trim() ? normalizeGitHubRepo(body.githubRepo) : null;
+    if (nextRepo && nextRepo.toLowerCase() !== (team.github_repo ?? "").toLowerCase()) {
+      await assertRepoClaimAllowed({
+        githubRepo: nextRepo,
+        accessToken: access.identity.accessToken,
+        isEventAdmin: true
+      });
+    }
+    const updated = await updateTeam({
       teamId: id,
       name: body.name ?? "",
       githubRepo: body.githubRepo
     });
-    return NextResponse.json({ team });
+    return NextResponse.json({ team: updated });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "チームを更新できませんでした。" },

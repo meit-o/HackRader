@@ -1194,11 +1194,11 @@ export function OnboardingClient({
                       value={joinCode}
                       onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
                       className={inputClass}
-                      placeholder="ABCD-2345"
+                      placeholder="JUDGE-…"
                       required
                     />
                     <p className="mt-1.5 text-xs leading-5 text-muted">
-                      運営から配られたコードを入力してください。
+                      運営から届いた審査員専用の招待URLを開くと自動で入ります。参加者用のコードでは入れません。
                     </p>
                   </Field>
 
@@ -1492,7 +1492,7 @@ export function OnboardingClient({
                   どのハッカソンかを表すコードです。参加者にはこれと、下のチームごとの
                   部屋番号の<strong className="font-bold">2つ</strong>を渡します。
                   各チームの「招待URL」を使えば両方が自動で入るので、そちらが確実です。
-                  メンターには、下のメンター専用招待URLを渡してください。
+                  メンターと審査員には、下のそれぞれ専用の招待URLを渡してください。
                 </p>
                 <div className="mt-3">
                   <ShareLinkButton
@@ -1503,6 +1503,17 @@ export function OnboardingClient({
                     onDone={setMessage}
                   />
                 </div>
+                {hackEvent.judge_invite_code && (
+                  <div className="mt-3">
+                    <ShareLinkButton
+                      url={`/?role=judge&code=${encodeURIComponent(hackEvent.judge_invite_code)}`}
+                      label="審査員用の招待URLを送る"
+                      title="HackRadar に審査員として参加"
+                      text="このリンクから審査員として入れます。"
+                      onDone={setMessage}
+                    />
+                  </div>
+                )}
               </div>
             )}
 

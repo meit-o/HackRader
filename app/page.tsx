@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { createJudgeInviteCode } from "@/lib/judge-invite";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
 import { OnboardingClient } from "@/components/onboarding-client";
 import { PublicEntry } from "@/components/public-entry";
@@ -48,7 +49,7 @@ export default async function Page({
       key={`${identity?.login ?? "guest"}:${identity?.eventId ?? "none"}:${identity?.role ?? "none"}`}
       initialInvites={invites}
       initialEvent={hackEvent && identity?.role === "admin"
-        ? { ...hackEvent, mentor_invite_code: createMentorInviteCode(hackEvent) }
+        ? { ...hackEvent, mentor_invite_code: createMentorInviteCode(hackEvent), judge_invite_code: createJudgeInviteCode(hackEvent) }
         : hackEvent}
       initialTeams={state.teams}
       // 所属の直しは運営だけの操作なので、他の役割には渡さない。

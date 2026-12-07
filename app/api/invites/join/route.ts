@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
 import { setEventSession } from "@/lib/event-session";
+import { guardCodeAttempts } from "@/lib/rate-limit";
 import { getCurrentIdentity } from "@/lib/session";
 import { joinTeamWithInvite } from "@/lib/store";
 
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
   const identity = await getCurrentIdentity();
-  const authRequired = isGitHubAuthConfigured();
+  const authRequired = !isOpenDemo();
 
   if (authRequired && (!identity || identity.signInProvider === "google")) {
     return NextResponse.json(
@@ -36,6 +37,9 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "表示名を入力してください。" }, { status: 400 });
   }
 
+  const guard = await guardCodeAttempts({ request, scope: "invite-join", account: identity?.login });
+  if (guard.blocked) return guard.blocked;
+
   try {
     const session = await joinTeamWithInvite({
       code: body.code,
@@ -56,6 +60,7 @@ export async function POST(request: Request) {
     }
     return response;
   } catch (error) {
+    await guard.recordFailure();
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "チームに参加できませんでした。" },
       { status: 400 }

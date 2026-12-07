@@ -1,5 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- legacy in-memory and database record facade */
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import type { EntityManager } from "typeorm";
 import {
   ACTIVITY_LABELS,
@@ -10,6 +10,7 @@ import { getDataSource, isDatabaseConfigured } from "@/lib/database";
 import { normalizeGitHubRepo } from "@/lib/github-repo";
 import { getHouseLevel } from "@/lib/house";
 import { normalizeEventSchedule } from "@/lib/event-schedule";
+import { judgeInviteEventId, usesDemoJudgeInvites, verifyJudgeInvite } from "@/lib/judge-invite";
 import { mentorInviteEventId, usesDemoMentorInvites, verifyMentorInvite } from "@/lib/mentor-invite";
 import {
   seedActivities,
@@ -1523,12 +1524,9 @@ export async function getHelpPostById(
 
 function makeJoinCode(): string {
   // 読み上げやすいよう、紛らわしい文字（0/O/1/I）を除いた8桁。
+  // UUIDの固定ビットを避けるため、乱数バイトから直接作る。
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  const raw = randomUUID().replace(/-/g, "");
-  let code = "";
-  for (let index = 0; index < 8; index += 1) {
-    code += alphabet[parseInt(raw.slice(index * 2, index * 2 + 2), 16) % alphabet.length];
-  }
+  const code = Array.from(randomBytes(8), (byte) => alphabet[byte % alphabet.length]).join("");
   return `${code.slice(0, 4)}-${code.slice(4)}`;
 }
 
@@ -2269,6 +2267,18 @@ async function getEventIdForMentorInvite(code: string): Promise<string | undefin
   return event && verifyMentorInvite(code, event) ? event.id : undefined;
 }
 
+/**
+ * 審査員専用の署名付き招待からイベントを確定する。
+ * 参加者用のイベントコードやチームの部屋番号では審査員になれない。
+ */
+export async function getEventIdForJudgeInvite(code: string): Promise<string | undefined> {
+  if (usesDemoJudgeInvites()) return (await getEventByJoinCode(code))?.id;
+  const eventId = judgeInviteEventId(code);
+  if (!eventId) return undefined;
+  const event = await getEvent(eventId);
+  return event && verifyJudgeInvite(code, event) ? event.id : undefined;
+}
+
 export async function getEventIdForAccessCode(code: string): Promise<string | undefined> {
   const event = await getEventByJoinCode(code);
   if (event) return event.id;
@@ -2612,12 +2622,21 @@ export async function updateTeam(input: {
   return team;
 }
 
+/** 部屋番号の乱数部分。紛らわしい 0/O/1/I を除いた32文字。 */
+const INVITE_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const INVITE_CODE_RANDOM_LENGTH = 10;
+
 function makeInviteCode(teamName: string): string {
   const compactName = teamName
     .replace(/[^a-zA-Z0-9]/g, "")
     .slice(0, 4)
     .toUpperCase();
-  const suffix = randomUUID().replace(/-/g, "").slice(0, 5).toUpperCase();
+  // 以前は16進5桁（約100万通り）で総当たりできた。32^10（約50ビット）にする。
+  // 256 は 32 の倍数なので、剰余を取っても偏らない。
+  const suffix = Array.from(
+    randomBytes(INVITE_CODE_RANDOM_LENGTH),
+    (byte) => INVITE_CODE_ALPHABET[byte % INVITE_CODE_ALPHABET.length]
+  ).join("");
   return `${compactName || "TEAM"}-${suffix}`;
 }
 

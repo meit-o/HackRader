@@ -12,7 +12,7 @@ vi.mock("@/lib/github-auth", () => ({
   serializeIdentity: JSON.stringify
 }));
 vi.mock("@/lib/store", () => ({
-  getEventIdForAccessCode: mocks.eventId,
+  getEventIdForJudgeInvite: mocks.eventId,
   getEvent: async (id: string) => ({ id, name: "Judge event" }),
   getEventsJoinedBy: async () => [],
   isEventOwner: async () => false,

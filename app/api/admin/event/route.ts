@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
 import { getCurrentIdentity } from "@/lib/session";
 import { hasEventEnded } from "@/lib/event-schedule";
+import { createJudgeInviteCode } from "@/lib/judge-invite";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
 import {
   createTeamByName,
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 async function requireEventOwner() {
   const identity = await getCurrentIdentity();
 
-  if (!isGitHubAuthConfigured()) return null; // ローカルデモは素通し
+  if (isOpenDemo()) return null; // ローカルデモは素通し
 
   if (!identity) {
     return NextResponse.json(
@@ -51,7 +52,7 @@ export async function GET() {
     return access ?? NextResponse.json({ error: "ログインが必要です。" }, { status: 401 });
   }
 
-  return NextResponse.json({ event: { ...access.event, mentor_invite_code: createMentorInviteCode(access.event) } });
+  return NextResponse.json({ event: { ...access.event, mentor_invite_code: createMentorInviteCode(access.event), judge_invite_code: createJudgeInviteCode(access.event) } });
 }
 
 /** イベント名を登録・変更する。既存イベントの招待コードは維持する。 */
@@ -92,7 +93,7 @@ export async function POST(request: Request) {
       startsAt: body.startsAt,
       endsAt: body.endsAt
     });
-    return NextResponse.json({ event: { ...event, mentor_invite_code: createMentorInviteCode(event) } });
+    return NextResponse.json({ event: { ...event, mentor_invite_code: createMentorInviteCode(event), judge_invite_code: createJudgeInviteCode(event) } });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "保存できませんでした。" },

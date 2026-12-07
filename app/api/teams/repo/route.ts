@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { isDemoModeEnabled } from "@/lib/env";
-import { isGitHubAuthConfigured } from "@/lib/github-auth";
+import { isOpenDemo } from "@/lib/demo-access";
+import { assertRepoClaimAllowed } from "@/lib/github-repo-access";
 import { ensureRepoWebhook } from "@/lib/github-webhook-setup";
 import { getCurrentIdentity } from "@/lib/session";
 import { getTeamById, isEventOwner, isTeamMember, setTeamRepo } from "@/lib/store";
@@ -19,13 +19,13 @@ export async function POST(request: Request) {
     );
   }
 
-  if ((isGitHubAuthConfigured() || !isDemoModeEnabled()) && !identity) {
+  if (!isOpenDemo() && !identity) {
     return NextResponse.json(
       { error: "GitHubでログインしてください。" },
       { status: 401 }
     );
   }
-  if (isGitHubAuthConfigured() && identity && !identity.eventId) {
+  if (!isOpenDemo() && identity && !identity.eventId) {
     return NextResponse.json({ error: "イベントを選択してください。" }, { status: 400 });
   }
 
@@ -74,6 +74,12 @@ export async function POST(request: Request) {
   }
 
   try {
+    // 名前を知っているだけの他人のリポジトリを登録させない。
+    await assertRepoClaimAllowed({
+      githubRepo: body.githubRepo,
+      accessToken: identity?.accessToken,
+      isEventAdmin: identity?.role === "admin"
+    });
     const team = await setTeamRepo({
       teamId: body.teamId,
       githubRepo: body.githubRepo,
