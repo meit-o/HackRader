@@ -61,6 +61,8 @@ export type HackEvent = {
   ends_at: string | null;
   /** 未設定なら既定の配点を使う。 */
   score_config?: Record<string, number> | null;
+  /** 運営が設定したイベントロゴ（data URL）。未設定なら HackRadar ロゴを表示する。 */
+  logo_data_url?: string | null;
   created_at: string;
 };
 

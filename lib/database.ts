@@ -4,6 +4,7 @@ import { InitialPostgresSchema1730000000000 } from "@/database/migrations/173000
 import { ManagedTeamRepositories1795000000000 } from "@/database/migrations/1795000000000-ManagedTeamRepositories";
 import { LastEventSelections1796200000000 } from "@/database/migrations/1796200000000-LastEventSelections";
 import { GoogleOrganizerAccounts1796300000000 } from "@/database/migrations/1796300000000-GoogleOrganizerAccounts";
+import { EventLogo1796400000000 } from "@/database/migrations/1796400000000-EventLogo";
 
 declare global {
   // Reuse connections during Next.js development hot reloads and serverless invocations.
@@ -38,7 +39,8 @@ export function getDataSource(): Promise<DataSource> {
         InitialPostgresSchema1730000000000,
         ManagedTeamRepositories1795000000000,
         LastEventSelections1796200000000,
-        GoogleOrganizerAccounts1796300000000
+        GoogleOrganizerAccounts1796300000000,
+        EventLogo1796400000000
       ],
       migrationsTableName: "typeorm_migrations",
       migrationsRun: false,

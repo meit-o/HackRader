@@ -12,6 +12,7 @@ import { DevelopmentOverview } from "@/components/development-overview";
 import { EventLeaderboard } from "@/components/event-leaderboard";
 import { EventCountdown } from "@/components/event-countdown";
 import { EventDeleteControl } from "@/components/event-delete-control";
+import { EventLogoControl } from "@/components/event-logo-control";
 import { HelpBoard } from "@/components/help-board";
 import { HelpComposer } from "@/components/help-composer";
 import { MyTeamCard } from "@/components/my-team-card";
@@ -245,7 +246,12 @@ export function DashboardClient({
           {repoWarning} チームには参加済みです。リポジトリは下のチーム欄から設定し直せます。
         </p>
       )}
-      {isAdmin && event && <EventDeleteControl event={event} />}
+      {isAdmin && event && (
+        <div className="grid gap-3">
+          <EventLogoControl event={event} />
+          <EventDeleteControl event={event} />
+        </div>
+      )}
 
       {/* 最初に他チームとの現在地を示し、その後に自チームの詳細を見る。 */}
       <EventLeaderboard teams={state.teams} myTeamId={myTeamId} />
