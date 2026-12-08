@@ -5,6 +5,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { EventDeleteControl } from "@/components/event-delete-control";
+import { EventLogoControl } from "@/components/event-logo-control";
 import { EntryHeader } from "@/components/entry-header";
 import { OrganizerSignIn } from "@/components/organizer-sign-in";
 import { EntryRolePicker, type OnboardingRole } from "@/components/entry-role-picker";
@@ -1815,7 +1816,8 @@ export function OnboardingClient({
             )}
 
             {hackEvent && (
-              <div className="mt-5 border-t border-line pt-5">
+              <div className="mt-5 grid gap-3 border-t border-line pt-5">
+                <EventLogoControl event={hackEvent} />
                 <EventDeleteControl event={hackEvent} />
               </div>
             )}

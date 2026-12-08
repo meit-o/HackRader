@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("@/lib/database", () => ({ isDatabaseConfigured: () => false }));
 import { validateLogoDataUrl } from "@/lib/event-logo";
@@ -81,6 +83,16 @@ describe("validateLogoDataUrl", () => {
     expect(validateLogoDataUrl("").ok).toBe(false);
     expect(validateLogoDataUrl(null).ok).toBe(false);
     expect(validateLogoDataUrl(42).ok).toBe(false);
+  });
+});
+
+describe("postgres store column registry", () => {
+  it("includes logo_data_url in the events select columns", () => {
+    // select("*") はこの一覧に展開される。一覧に無いカラムは読み取りで
+    // 静かに落ちるため、events に logo_data_url が含まれることを固定する。
+    const source = readFileSync(join(process.cwd(), "lib/postgres-store.ts"), "utf8");
+    const eventsColumns = /events:\[([^\]]*)\]/.exec(source)?.[1] ?? "";
+    expect(eventsColumns).toContain('"logo_data_url"');
   });
 });
 
