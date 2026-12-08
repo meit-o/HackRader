@@ -10,6 +10,7 @@ import { getDataSource, isDatabaseConfigured } from "@/lib/database";
 import { normalizeGitHubRepo } from "@/lib/github-repo";
 import { getHouseLevel } from "@/lib/house";
 import { normalizeEventSchedule } from "@/lib/event-schedule";
+import { adminInviteEventId, usesDemoAdminInvites, verifyAdminInvite } from "@/lib/admin-invite";
 import { judgeInviteEventId, usesDemoJudgeInvites, verifyJudgeInvite } from "@/lib/judge-invite";
 import { mentorInviteEventId, usesDemoMentorInvites, verifyMentorInvite } from "@/lib/mentor-invite";
 import {
@@ -1670,6 +1671,23 @@ export async function isEventOwner(input: {
   );
 }
 
+/**
+ * 運営として操作できるか。主催者本人か、運営招待で event_members に
+ * admin として登録された共同主催者なら true。
+ * イベント削除と運営招待の発行は isEventOwner（主催者本人）だけに残す。
+ */
+export async function isEventAdmin(input: {
+  eventId: string | undefined;
+  githubUsername: string | undefined;
+}): Promise<boolean> {
+  if (!input.eventId || !input.githubUsername) return false;
+  if (await isEventOwner(input)) return true;
+  return (
+    (await getEventMemberRole({ eventId: input.eventId, githubUsername: input.githubUsername })) ===
+    "admin"
+  );
+}
+
 export async function getEventsOwnedBy(githubUsername: string | undefined): Promise<HackEvent[]> {
   const owner = githubUsername?.trim();
   if (!owner) return [];
@@ -2317,6 +2335,64 @@ export async function getEventIdForJudgeInvite(code: string): Promise<string | u
   if (!eventId) return undefined;
   const event = await getEvent(eventId);
   return event && verifyJudgeInvite(code, event) ? event.id : undefined;
+}
+
+/**
+ * 運営専用の署名付き招待からイベントを確定する。
+ * 参加者・メンター・審査員用のコードでは運営になれない。
+ */
+export async function getEventIdForAdminInvite(code: string): Promise<string | undefined> {
+  if (usesDemoAdminInvites()) return (await getEventByJoinCode(code))?.id;
+  const eventId = adminInviteEventId(code);
+  if (!eventId) return undefined;
+  const event = await getEvent(eventId);
+  return event && verifyAdminInvite(code, event) ? event.id : undefined;
+}
+
+/**
+ * 運営招待コードで共同主催者として参加する。
+ *
+ * 運営は GitHub アカウントに紐づく権限なので、メンター・審査員と違って
+ * GitHub ログイン済みであることを必須にする（呼び出し側でも確認する）。
+ * 参加済みの人が受け取った場合は、そのイベントでの役割を運営へ引き上げる。
+ */
+export async function joinAdminByCode(input: {
+  code: string;
+  githubUsername?: string;
+  displayName?: string;
+  avatarUrl?: string | null;
+}): Promise<AppSession> {
+  const code = input.code?.trim() ?? "";
+  const githubUsername = input.githubUsername?.trim() ?? "";
+  if (!githubUsername) {
+    throw new Error("運営として参加するには GitHub でログインしてください。");
+  }
+
+  const eventId = await getEventIdForAdminInvite(code);
+  if (!eventId) {
+    throw new Error(
+      "招待コードが違います。主催者から運営専用の招待URLを受け取ってください。"
+    );
+  }
+
+  const displayName = input.displayName?.trim() || githubUsername;
+  await syncDirectMessageProfile({
+    eventId,
+    githubUsername,
+    displayName,
+    avatarUrl: input.avatarUrl ?? null,
+    role: "admin"
+  });
+
+  const event = await getEvent(eventId);
+  return {
+    role: "admin",
+    displayName,
+    githubUsername,
+    eventId,
+    eventName: event?.name,
+    inviteCode: code
+  };
 }
 
 export async function getEventIdForAccessCode(code: string): Promise<string | undefined> {

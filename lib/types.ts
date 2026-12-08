@@ -53,6 +53,8 @@ export type HackEvent = {
   join_code: string;
   /** 主催者へのレスポンスだけに含める署名付きメンター招待。DBには保存しない。 */
   mentor_invite_code?: string;
+  /** 主催者本人へのレスポンスだけに含める署名付き運営招待。DBには保存しない。 */
+  admin_invite_code?: string;
   /** 主催者へのレスポンスだけに含める署名付き審査員招待。DBには保存しない。 */
   judge_invite_code?: string;
   owner_github_username: string;

@@ -16,6 +16,8 @@ vi.mock("@/lib/github-auth", () => ({
 }));
 vi.mock("@/lib/store", () => ({
   isEventOwner: mocks.owner,
+  isEventAdmin: async (input: { eventId?: string; githubUsername?: string }) =>
+    (await mocks.owner(input)) || (await mocks.role(input)) === "admin",
   getEventMemberRole: mocks.role,
   getMembershipInEvent: mocks.team
 }));

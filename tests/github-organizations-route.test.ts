@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({ owner: vi.fn(), targets: vi.fn() }));
-vi.mock("@/lib/event-access", () => ({ getActiveEventOwner: mocks.owner }));
+vi.mock("@/lib/event-access", () => ({ getActiveEventOwner: mocks.owner, getActiveEventAdmin: mocks.owner }));
 vi.mock("@/lib/github-organization", async (original) => ({
   ...await original<typeof import("@/lib/github-organization")>(),
   listOrganizationRepositoryTargets: mocks.targets

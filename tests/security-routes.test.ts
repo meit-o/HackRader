@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   identity: vi.fn(), owner: vi.fn(), team: vi.fn(), invite: vi.fn(), createEvent: vi.fn()
 }));
 vi.mock("@/lib/session", () => ({ getCurrentIdentity: mocks.identity }));
-vi.mock("@/lib/event-access", () => ({ getActiveEventOwner: mocks.owner }));
+vi.mock("@/lib/event-access", () => ({ getActiveEventOwner: mocks.owner, getActiveEventAdmin: mocks.owner }));
 vi.mock("@/lib/store", () => ({
   getTeamById: mocks.team, createTeamInviteForTeam: mocks.invite,
   createTeamInvite: vi.fn(), getTeamInvites: vi.fn(), createEvent: mocks.createEvent

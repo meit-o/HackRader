@@ -917,6 +917,32 @@ export function OnboardingClient({
     }
   }
 
+  async function joinAdmin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setIsBusy(true);
+    setMessage("");
+
+    try {
+      const response = await fetch("/api/admins/join", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ code: joinCode })
+      });
+      const payload = (await response.json()) as { session?: AppSession; error?: string };
+
+      if (!response.ok || !payload.session) {
+        throw new Error(payload.error ?? "運営として参加できませんでした。");
+      }
+
+      saveSession(payload.session);
+      router.push("/dashboard");
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : "運営として参加できませんでした。");
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
     window.localStorage.removeItem("hackverse-session");
@@ -940,6 +966,11 @@ export function OnboardingClient({
       <OrganizerSignIn
         googleConfigured={googleConfigured}
         message={message || (authError ? authErrorMessages[authError] ?? "ログインに失敗しました。" : "")}
+        returnTo={
+          joinCode.trim()
+            ? `/?role=admin&code=${encodeURIComponent(joinCode.trim().toUpperCase())}`
+            : undefined
+        }
       />
     );
   }
@@ -1132,6 +1163,27 @@ export function OnboardingClient({
                   </div>
                 ) : (
                   <div className="space-y-4">
+                    {joinCode.trim().toUpperCase().startsWith("ADMIN-") && (
+                      <form onSubmit={joinAdmin} className="space-y-3 rounded-xl border border-line bg-paper p-4 shadow-inset">
+                        <p className="text-sm leading-6 text-ink2">
+                          運営への招待が届いています。このイベントの共同主催者として参加すると、
+                          イベント削除と運営招待の発行以外の運営操作ができるようになります。
+                        </p>
+                        <Field label="運営招待コード">
+                          <input
+                            value={joinCode}
+                            onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+                            className={`${inputClass} font-mono`}
+                            placeholder="ADMIN-…"
+                            required
+                          />
+                        </Field>
+                        <button type="submit" disabled={isBusy} className={primaryButtonClass}>
+                          <Plus className="size-4" />
+                          運営として参加する
+                        </button>
+                      </form>
+                    )}
                     <form onSubmit={createOwnEvent} className="space-y-3 rounded-xl border border-line bg-paper p-4 shadow-inset">
                       <p className="text-sm leading-6 text-ink2">
                         新しいハッカソンを作成すると、あなたがそのイベントだけの主催者になります。
@@ -1187,6 +1239,28 @@ export function OnboardingClient({
                           ))}
                         </div>
                       </div>
+                    )}
+
+                    {!joinCode.trim().toUpperCase().startsWith("ADMIN-") && (
+                      <form onSubmit={joinAdmin} className="space-y-3 rounded-xl border border-line bg-paper p-4 shadow-inset">
+                        <p className="text-sm font-bold text-ink">運営に招待されている方</p>
+                        <p className="text-xs leading-5 text-muted">
+                          主催者から受け取った運営招待コード（ADMIN-…）を入力すると、そのイベントの共同主催者として参加できます。
+                        </p>
+                        <Field label="運営招待コード">
+                          <input
+                            value={joinCode}
+                            onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
+                            className={`${inputClass} font-mono`}
+                            placeholder="ADMIN-…"
+                            required
+                          />
+                        </Field>
+                        <button type="submit" disabled={isBusy} className={primaryButtonClass}>
+                          <Plus className="size-4" />
+                          運営として参加する
+                        </button>
+                      </form>
                     )}
                   </div>
                 )}
@@ -1521,6 +1595,21 @@ export function OnboardingClient({
                       text="このリンクから審査員として入れます。"
                       onDone={setMessage}
                     />
+                  </div>
+                )}
+                {hackEvent.admin_invite_code && (
+                  <div className="mt-3">
+                    <ShareLinkButton
+                      url={`/?role=admin&code=${encodeURIComponent(hackEvent.admin_invite_code)}`}
+                      label="運営用の招待URLを送る"
+                      title="HackRadar に運営として参加"
+                      text="このリンクから運営（共同主催者）として参加できます。"
+                      onDone={setMessage}
+                    />
+                    <p className="mt-1.5 text-xs leading-5 text-muted">
+                      運営に招待した人は、イベント削除と運営招待の発行以外の運営操作ができます。
+                      運営招待の発行は主催者本人だけです。
+                    </p>
                   </div>
                 )}
               </div>

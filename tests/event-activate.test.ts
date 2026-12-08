@@ -4,6 +4,8 @@ vi.mock("@/lib/session", () => ({ getCurrentIdentity: () => ({ login: "alice", d
 vi.mock("@/lib/github-auth", () => ({ SESSION_COOKIE: "auth", SESSION_MAX_AGE: 3600, serializeIdentity: JSON.stringify }));
 vi.mock("@/lib/store", () => ({
   isEventOwner: mocks.owner,
+  isEventAdmin: async (input: { eventId?: string; githubUsername?: string }) =>
+    (await mocks.owner(input)) || (await mocks.role(input)) === "admin",
   getMembershipInEvent: mocks.membership,
   getEventMemberRole: mocks.role,
   getEvent: async (id: string) => ({ id, name: "Event" })

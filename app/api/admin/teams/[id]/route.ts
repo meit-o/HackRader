@@ -3,7 +3,7 @@ import { isOpenDemo } from "@/lib/demo-access";
 import { assertRepoClaimAllowed } from "@/lib/github-repo-access";
 import { normalizeGitHubRepo } from "@/lib/github-repo";
 import { getCurrentIdentity } from "@/lib/session";
-import { getActiveEventOwner } from "@/lib/event-access";
+import { getActiveEventAdmin } from "@/lib/event-access";
 import { deleteTeam, getTeamById, moveTeamMember, removeTeamMember, updateTeam } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
@@ -28,7 +28,7 @@ export async function PATCH(
   const { id } = await params;
   const denied = await requireAdmin();
   if (denied) return denied;
-  const access = await getActiveEventOwner();
+  const access = await getActiveEventAdmin();
   const team = await getTeamById(id);
   if (!access || !team || team.event_id !== access.event.id) {
     return NextResponse.json({ error: "このイベントのチームではありません。" }, { status: 403 });
@@ -95,7 +95,7 @@ export async function DELETE(
   const { id } = await params;
   const denied = await requireAdmin();
   if (denied) return denied;
-  const access = await getActiveEventOwner();
+  const access = await getActiveEventAdmin();
   const team = await getTeamById(id);
   if (!access || !team || team.event_id !== access.event.id) {
     return NextResponse.json({ error: "このイベントのチームではありません。" }, { status: 403 });

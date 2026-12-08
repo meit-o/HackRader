@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDataSource } from "@/lib/database";
-import { getActiveEventOwner } from "@/lib/event-access";
+import { getActiveEventAdmin } from "@/lib/event-access";
 import { isSameOriginRequest } from "@/lib/request-origin";
 import {
   authorizeOrganizationRepositoryCreation,
@@ -22,7 +22,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ error: "HackRadarの運営画面から操作してください。" }, { status: 403 });
   }
 
-  const access = await getActiveEventOwner();
+  const access = await getActiveEventAdmin();
   if (!access || access.identity.githubId <= 0 || access.identity.signInProvider === "google") {
     return NextResponse.json({ error: "イベントの運営者としてGitHubでログインしてください。" }, { status: 403 });
   }

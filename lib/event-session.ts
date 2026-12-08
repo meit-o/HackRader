@@ -3,7 +3,7 @@ import { getAccountKey } from "@/lib/account-key";
 import { getDataSource, isDatabaseConfigured } from "@/lib/database";
 import type { GitHubIdentity } from "@/lib/github-auth";
 import { setSessionCookie } from "@/lib/session-cookie";
-import { getEventMemberRole, getEventsJoinedBy, getEventsOwnedBy, getMembershipInEvent, isEventOwner } from "@/lib/store";
+import { getEventMemberRole, getEventsJoinedBy, getEventsOwnedBy, getMembershipInEvent, isEventAdmin } from "@/lib/store";
 import type { UserRole } from "@/lib/types";
 
 type EventSelection = { eventId: string; role: UserRole };
@@ -13,7 +13,8 @@ export async function getEventSessionAccess(githubUsername: string, selection: E
   const { eventId, role } = selection;
   const input = { eventId, githubUsername };
   if (role === "admin") {
-    return (await isEventOwner(input)) ? { team: null } : null;
+    // 主催者本人と、運営招待で登録された共同主催者の両方を通す。
+    return (await isEventAdmin(input)) ? { team: null } : null;
   }
   if ((await getEventMemberRole(input)) !== role) return null;
   if (role !== "participant") return { team: null };
