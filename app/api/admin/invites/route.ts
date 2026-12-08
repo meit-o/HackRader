@@ -3,7 +3,7 @@ import { isOpenDemo } from "@/lib/demo-access";
 import { assertRepoClaimAllowed } from "@/lib/github-repo-access";
 
 import { getCurrentIdentity } from "@/lib/session";
-import { getActiveEventOwner } from "@/lib/event-access";
+import { getActiveEventAdmin } from "@/lib/event-access";
 import {
   createTeamInvite,
   createTeamInviteForTeam,
@@ -35,7 +35,7 @@ async function requireAdmin() {
 export async function GET() {
   const denied = await requireAdmin();
   if (denied) return denied;
-  const access = await getActiveEventOwner();
+  const access = await getActiveEventAdmin();
   if (!access) {
     return NextResponse.json({ error: "このイベントを管理する権限がありません。" }, { status: 403 });
   }
@@ -47,7 +47,7 @@ export async function GET() {
 export async function POST(request: Request) {
   const denied = await requireAdmin();
   if (denied) return denied;
-  const access = await getActiveEventOwner();
+  const access = await getActiveEventAdmin();
   if (!access) {
     return NextResponse.json({ error: "このイベントを管理する権限がありません。" }, { status: 403 });
   }

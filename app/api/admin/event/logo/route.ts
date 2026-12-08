@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import { isOpenDemo } from "@/lib/demo-access";
 import { MAX_LOGO_DATA_URL_LENGTH, validateLogoDataUrl } from "@/lib/event-logo";
 import { getCurrentIdentity } from "@/lib/session";
-import { getEvent, isEventOwner, updateEventLogo } from "@/lib/store";
+import { getEvent, isEventAdmin, updateEventLogo } from "@/lib/store";
 
 export const dynamic = "force-dynamic";
 
 /**
- * ロゴを書き換えられるのは、そのイベントの運営（オーナー）だけ。
+ * ロゴを書き換えられるのは、そのイベントの運営（主催者＋共同主催者）だけ。
  * 対象イベントはセッションから決め、リクエストで ID を受け付けない。
- * app/api/admin/event/route.ts の requireEventOwner と同じ判定。
+ * app/api/admin/event/route.ts の requireEventAdmin と同じ判定。
  */
 async function requireEventOwner() {
   const identity = await getCurrentIdentity();
@@ -25,7 +25,7 @@ async function requireEventOwner() {
 
   if (
     identity.role !== "admin" ||
-    !(await isEventOwner({ eventId: identity.eventId, githubUsername: identity.login }))
+    !(await isEventAdmin({ eventId: identity.eventId, githubUsername: identity.login }))
   ) {
     return NextResponse.json(
       { error: "この操作は運営のみです。" },

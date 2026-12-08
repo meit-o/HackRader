@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { createAdminInviteCode } from "@/lib/admin-invite";
 import { createJudgeInviteCode } from "@/lib/judge-invite";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
 import { OnboardingClient } from "@/components/onboarding-client";
@@ -49,7 +50,16 @@ export default async function Page({
       key={`${identity?.login ?? "guest"}:${identity?.eventId ?? "none"}:${identity?.role ?? "none"}`}
       initialInvites={invites}
       initialEvent={hackEvent && identity?.role === "admin"
-        ? { ...hackEvent, mentor_invite_code: createMentorInviteCode(hackEvent), judge_invite_code: createJudgeInviteCode(hackEvent) }
+        ? {
+            ...hackEvent,
+            mentor_invite_code: createMentorInviteCode(hackEvent),
+            judge_invite_code: createJudgeInviteCode(hackEvent),
+            // 運営招待は発行権限そのものなので、主催者本人にだけ渡す。
+            ...(identity?.login &&
+            hackEvent.owner_github_username.toLowerCase() === identity.login.toLowerCase()
+              ? { admin_invite_code: createAdminInviteCode(hackEvent) }
+              : {})
+          }
         : hackEvent}
       initialTeams={state.teams}
       // 所属の直しは運営だけの操作なので、他の役割には渡さない。

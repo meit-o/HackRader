@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { isOpenDemo } from "@/lib/demo-access";
 import { getCurrentIdentity } from "@/lib/session";
 import { hasEventEnded } from "@/lib/event-schedule";
+import { createAdminInviteCode } from "@/lib/admin-invite";
 import { createJudgeInviteCode } from "@/lib/judge-invite";
 import { createMentorInviteCode } from "@/lib/mentor-invite";
 import {
@@ -9,6 +10,7 @@ import {
   createTeamInviteForTeam,
   deleteEvent,
   getEvent,
+  isEventAdmin,
   isEventOwner,
   saveEvent
 } from "@/lib/store";
@@ -45,19 +47,62 @@ async function requireEventOwner() {
   return { identity, event };
 }
 
+/** 主催者に加え、共同主催者（運営招待で登録された admin）にも許可する版。 */
+async function requireEventAdmin() {
+  const identity = await getCurrentIdentity();
+
+  if (isOpenDemo()) return null; // ローカルデモは素通し
+
+  if (!identity) {
+    return NextResponse.json(
+      { error: "GitHubでログインしてください。" },
+      { status: 401 }
+    );
+  }
+
+  if (
+    identity.role !== "admin" ||
+    !(await isEventAdmin({ eventId: identity.eventId, githubUsername: identity.login }))
+  ) {
+    return NextResponse.json(
+      { error: "この操作は運営のみです。" },
+      { status: 403 }
+    );
+  }
+
+  const event = await getEvent(identity.eventId);
+  if (!event) {
+    return NextResponse.json({ error: "開くイベントを選択してください。" }, { status: 400 });
+  }
+
+  return { identity, event };
+}
+
+/** 招待コード付きのイベント表現。運営招待コードは主催者本人にだけ含める。 */
+async function eventWithInviteCodes(event: Awaited<ReturnType<typeof getEvent>>, login: string) {
+  if (!event) return event;
+  const owner = await isEventOwner({ eventId: event.id, githubUsername: login });
+  return {
+    ...event,
+    mentor_invite_code: createMentorInviteCode(event),
+    judge_invite_code: createJudgeInviteCode(event),
+    ...(owner ? { admin_invite_code: createAdminInviteCode(event) } : {})
+  };
+}
+
 /** 現在のイベントと参加コードを返す。 */
 export async function GET() {
-  const access = await requireEventOwner();
+  const access = await requireEventAdmin();
   if (!access || access instanceof NextResponse) {
     return access ?? NextResponse.json({ error: "ログインが必要です。" }, { status: 401 });
   }
 
-  return NextResponse.json({ event: { ...access.event, mentor_invite_code: createMentorInviteCode(access.event), judge_invite_code: createJudgeInviteCode(access.event) } });
+  return NextResponse.json({ event: await eventWithInviteCodes(access.event, access.identity.login) });
 }
 
 /** イベント名を登録・変更する。既存イベントの招待コードは維持する。 */
 export async function POST(request: Request) {
-  const access = await requireEventOwner();
+  const access = await requireEventAdmin();
   if (!access || access instanceof NextResponse) {
     return access ?? NextResponse.json({ error: "ログインが必要です。" }, { status: 401 });
   }
@@ -93,7 +138,7 @@ export async function POST(request: Request) {
       startsAt: body.startsAt,
       endsAt: body.endsAt
     });
-    return NextResponse.json({ event: { ...event, mentor_invite_code: createMentorInviteCode(event), judge_invite_code: createJudgeInviteCode(event) } });
+    return NextResponse.json({ event: await eventWithInviteCodes(event, access.identity.login) });
   } catch (error) {
     return NextResponse.json(
       { error: error instanceof Error ? error.message : "保存できませんでした。" },

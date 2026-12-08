@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   owner: vi.fn(), team: vi.fn(), authorize: vi.fn(), create: vi.fn(),
   source: vi.fn(), query: vi.fn(), reserve: vi.fn(), webhook: vi.fn(), notify: vi.fn()
 }));
-vi.mock("@/lib/event-access", () => ({ getActiveEventOwner: mocks.owner }));
+vi.mock("@/lib/event-access", () => ({ getActiveEventOwner: mocks.owner, getActiveEventAdmin: mocks.owner }));
 vi.mock("@/lib/store", () => ({ getTeamById: mocks.team }));
 vi.mock("@/lib/database", () => ({ getDataSource: mocks.source }));
 vi.mock("@/lib/github-webhook-setup", () => ({ ensureRepoWebhookWithToken: mocks.webhook }));

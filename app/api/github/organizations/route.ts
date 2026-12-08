@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getActiveEventOwner } from "@/lib/event-access";
+import { getActiveEventAdmin } from "@/lib/event-access";
 import { listOrganizationRepositoryTargets, OrganizationRepositoryError } from "@/lib/github-organization";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +7,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 export async function GET() {
-  const access = await getActiveEventOwner();
+  const access = await getActiveEventAdmin();
   if (!access || access.identity.githubId <= 0 || access.identity.signInProvider === "google") {
     return NextResponse.json({ error: "イベントの運営者としてGitHubでログインしてください。" }, { status: 403 });
   }

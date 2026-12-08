@@ -6,11 +6,15 @@ import styles from "./public-entry.module.css";
 
 export function OrganizerSignIn({
   googleConfigured,
-  message
+  message,
+  returnTo
 }: {
   googleConfigured: boolean;
   message: string;
+  /** ログイン後に戻る先。運営招待コードを落とさないよう、招待経由では code 付きで渡す。 */
+  returnTo?: string;
 }) {
+  const signInReturnTo = encodeURIComponent(returnTo ?? "/?role=admin");
   return (
     <div className={`${styles.page} ${styles.organizerPage}`}>
       <EntryHeader />
@@ -41,7 +45,7 @@ export function OrganizerSignIn({
             </p>
             <div className={styles.signInActions}>
               <a
-                href="/api/auth/github?return_to=%2F%3Frole%3Dadmin"
+                href={`/api/auth/github?return_to=${signInReturnTo}`}
                 className={`${styles.providerButton} ${styles.githubButton}`}
               >
                 <Github size={22} aria-hidden="true" />
@@ -49,7 +53,7 @@ export function OrganizerSignIn({
               </a>
               {googleConfigured && (
                 <a
-                  href="/api/auth/google?return_to=%2F%3Frole%3Dadmin"
+                  href={`/api/auth/google?return_to=${signInReturnTo}`}
                   className={`${styles.providerButton} ${styles.googleButton}`}
                 >
                   <GoogleLogo />
