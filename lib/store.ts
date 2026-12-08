@@ -2029,6 +2029,7 @@ export async function saveEvent(input: {
           owner_github_username: input.ownerGithubUsername?.trim() || "test-owner",
           starts_at: schedule.startsAt,
           ends_at: schedule.endsAt,
+          logo_data_url: null,
           created_at: new Date().toISOString()
         };
         const { data, error } = await db
@@ -2052,6 +2053,7 @@ export async function saveEvent(input: {
     starts_at: schedule.startsAt,
     ends_at: schedule.endsAt,
     score_config: existing?.score_config,
+    logo_data_url: existing?.logo_data_url ?? null,
     created_at: existing?.created_at ?? new Date().toISOString()
   };
   const existingIndex = store.events.findIndex((event: any) => event.id === savedEvent.id);
@@ -2059,6 +2061,44 @@ export async function saveEvent(input: {
   else store.events.push(savedEvent);
   store.event = savedEvent;
   return savedEvent;
+}
+
+/**
+ * イベントロゴだけを更新する。
+ *
+ * saveEvent 経由だと他の項目の再保存に巻き込まれるため、ロゴは専用関数で
+ * 対象カラムだけを書き換える。null を渡すとロゴを削除する。
+ * data URL の形式検証は呼び出し側（lib/event-logo）で済ませる前提。
+ */
+export async function updateEventLogo(
+  eventId: string,
+  logoDataUrl: string | null
+): Promise<HackEvent> {
+  const event = await getEvent(eventId);
+  if (!event) {
+    throw new Error("イベントが見つかりません。");
+  }
+
+  if (isDatabaseConfigured()) {
+    const db = getPostgresStore();
+    if (db) {
+      const { data, error } = await db
+        .table("events")
+        .update({ logo_data_url: logoDataUrl })
+        .eq("id", event.id)
+        .select("*")
+        .single();
+      if (error || !data) throw error ?? new Error("ロゴを保存できませんでした。");
+      return data as HackEvent;
+    }
+  }
+
+  const store = getMemoryStore();
+  const updated: HackEvent = { ...event, logo_data_url: logoDataUrl };
+  const eventIndex = store.events.findIndex((candidate) => candidate.id === event.id);
+  if (eventIndex >= 0) store.events[eventIndex] = updated;
+  if (store.event?.id === event.id) store.event = updated;
+  return updated;
 }
 
 /**

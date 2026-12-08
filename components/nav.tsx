@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -33,13 +34,18 @@ const navItems = [
 
 export function Nav({
   authConfigured = false,
-  viewer = null
+  viewer = null,
+  eventBrand = null
 }: {
   authConfigured?: boolean;
   viewer?: Viewer | null;
+  /** 運営がイベントロゴを設定している場合だけ渡る。ヘッダーはそのロゴに差し替わる。 */
+  eventBrand?: { logoDataUrl: string; eventName: string } | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [brandFailed, setBrandFailed] = useState(false);
+  const showEventLogo = Boolean(eventBrand && !brandFailed);
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -57,10 +63,23 @@ export function Nav({
           title={viewer ? "イベント一覧・切り替え" : undefined}
           className="flex shrink-0 items-center gap-2.5"
         >
-          <HackRadarLogo className="size-9" />
-          <span className="hidden text-sm font-bold tracking-tight text-ink sm:block">
-            HackRadar
-          </span>
+          {showEventLogo && eventBrand ? (
+            // イベントロゴは data URL のため next/image を通さず、そのまま表示する。
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={eventBrand.logoDataUrl}
+              alt={eventBrand.eventName}
+              className="h-9 max-w-[160px] object-contain"
+              onError={() => setBrandFailed(true)}
+            />
+          ) : (
+            <>
+              <HackRadarLogo className="size-9" />
+              <span className="hidden text-sm font-bold tracking-tight text-ink sm:block">
+                HackRadar
+              </span>
+            </>
+          )}
         </Link>
 
         <div className="flex items-center gap-1">
