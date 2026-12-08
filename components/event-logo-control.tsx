@@ -2,7 +2,6 @@
 
 import { useRef, useState } from "react";
 import { ImagePlus, LoaderCircle, Trash2 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { MAX_LOGO_BYTES, MAX_LOGO_DIMENSION } from "@/lib/event-logo";
 import type { HackEvent } from "@/lib/types";
 
@@ -42,9 +41,9 @@ async function convertToLogoDataUrl(file: File): Promise<string> {
 
 /** 運営用：イベントロゴの設定・差し替え・削除。ヘッダーの HackRadar ロゴと差し替わる。 */
 export function EventLogoControl({ event }: { event: HackEvent }) {
-  const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [currentLogo, setCurrentLogo] = useState<string | null>(event.logo_data_url ?? null);
+  // 保存・削除のたびにページを読み直すため、表示はサーバーから渡った値のまま使う。
+  const [currentLogo] = useState<string | null>(event.logo_data_url ?? null);
   const [preview, setPreview] = useState<string | null>(null);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
@@ -86,9 +85,8 @@ export function EventLogoControl({ event }: { event: HackEvent }) {
         error?: string;
       };
       if (!response.ok) throw new Error(payload.error ?? "ロゴを保存できませんでした。");
-      setCurrentLogo(payload.logoDataUrl ?? preview);
-      setPreview(null);
-      router.refresh();
+      // ヘッダーはサーバー側で描かれるため、保存後はページごと読み直して確実に反映する。
+      window.location.reload();
     } catch (saveError) {
       setError(saveError instanceof Error ? saveError.message : "ロゴを保存できませんでした。");
     } finally {
@@ -105,10 +103,8 @@ export function EventLogoControl({ event }: { event: HackEvent }) {
         const payload = (await response.json().catch(() => ({}))) as { error?: string };
         throw new Error(payload.error ?? "ロゴを削除できませんでした。");
       }
-      setCurrentLogo(null);
-      setPreview(null);
-      setConfirmingDelete(false);
-      router.refresh();
+      // ヘッダーはサーバー側で描かれるため、削除後はページごと読み直して確実に反映する。
+      window.location.reload();
     } catch (deleteError) {
       setError(deleteError instanceof Error ? deleteError.message : "ロゴを削除できませんでした。");
     } finally {
